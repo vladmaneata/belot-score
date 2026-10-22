@@ -1,0 +1,32 @@
+Belot score keeper — v1 (MVP)
+
+Scope
+- 3 or 4 players, each playing for themselves.
+- Out of scope for v1: teams (2 vs 2), card combinations, custom rules.
+
+Entering a hand
+- Enter the hand value V (e.g. 16).
+- Choose the declarer D (the player who took the game).
+- Enter points for every player except D.
+- A non-declarer may be marked "no tricks": 0 points in the hand, -10 to total.
+- D's points are computed: V minus the sum of the other players' points.
+
+Declarer rule
+- D succeeds if D's points >= every other player's points (a tie counts as success).
+- If D fails: D gets 0 and one bolt; D's points go to the other
+  player with the most points in that hand.
+
+Bolts
+- Each player has a bolt counter.
+- On the 3rd bolt: -10 to total, counter resets to 0.
+
+End of game
+- Target starts at 101.
+- After each hand:
+  - exactly one player has total >= target -> that player wins;
+  - more than one player has total >= target -> target += 50, play on;
+  - nobody -> play on.
+
+Open questions (decide later)
+- If D fails and two other players tie for most points, who gets D's points?
+- Teams variant: how do the rules above apply to 2 vs 2?
