@@ -5,3 +5,8 @@ def test_score_hand():
     points, declarer_bolted = score_hand(value=16, declarer="C", others={"A": 7, "B": 5})
     assert points == {"A": 11, "B": 5, "C": 0}
     assert declarer_bolted is True
+
+def test_score_hand_equal():
+    points, declarer_bolted = score_hand(value=16, declarer="C", others={"A": 6, "B": 4})
+    assert points == {"A": 6, "B": 4, "C": 6}
+    assert declarer_bolted is False
