@@ -1,0 +1,22 @@
+name: CI
+
+# When to run: on every push to main and on every pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    # A fresh Linux machine provided by GitHub
+    runs-on: ubuntu-latest
+    steps:
+      # Download the repository onto the machine
+      - uses: actions/checkout@v4
+      # Install uv
+      - uses: astral-sh/setup-uv@v6
+      # Install exact versions from uv.lock; fail if the lockfile is out of date
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest -v
