@@ -1,9 +1,10 @@
-from belot_score.game import apply_hand
+from belot_score.game import Game, Hand, Player
 
 
 def test_no_tricks_subtracts_ten_from_total():
-    totals = {"A": 20, "B": 15, "C": 30}
-    hand_points = {"A": 10, "B": 0, "C": 15}
-    no_tricks = {"B"}
-    result = apply_hand(totals, hand_points, no_tricks)
+    players = [Player("A", 20), Player("B", 15), Player("C", 30)]
+    game = Game(players)
+    hand = Hand(value=25, declarer="C", no_tricks={"B"}, others={"A": 10, "B": 0})
+    game.play_hand(hand)
+    result = {player.name: player.score for player in game.players}
     assert result == {"A": 30, "B": 5, "C": 45}
