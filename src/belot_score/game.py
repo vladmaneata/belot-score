@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from belot_score.hand import score_hand
 
 
+class GameOverError(Exception):
+    pass
+
+
 @dataclass
 class Player:
     name: str
@@ -49,6 +53,8 @@ class Game:
     winner: Player | None = None
 
     def play_hand(self, hand: Hand) -> None:
+        if self.winner is not None:
+            raise GameOverError("Cannot play hand after the game has a winner")
         players_in_hand = {hand.declarer} | set(hand.others.keys())
         players_in_game = {player.name for player in self.players}
         if players_in_hand != players_in_game:

@@ -1,6 +1,15 @@
 import pytest
 
-from belot_score.game import Game, Hand, Player
+from belot_score.game import Game, GameOverError, Hand, Player
+
+
+def test_game_rejects_play_after_winner():
+    players = [Player("A"), Player("B"), Player("C")]
+    game = Game(players, winner=players[1])
+    with pytest.raises(GameOverError):
+        game.play_hand(
+            Hand(value=16, declarer="A", no_tricks=set(), others={"B": 0, "C": 0})
+        )
 
 
 def test_hand_rejects_negative_points_in_others():
