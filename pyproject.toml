@@ -7,7 +7,9 @@ authors = [
     { name = "Vladislav Maneata", email = "vladislav.maneata@stefanini.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.161.1",
+]
 
 [project.scripts]
 belot-score = "belot_score:main"
