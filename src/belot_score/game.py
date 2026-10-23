@@ -9,6 +9,12 @@ class Player:
     score: int = 0
     bolts: int = 0
 
+    def add_bolt(self) -> None:
+        self.bolts += 1
+        if self.bolts == 3:
+            self.bolts = 0
+            self.score -= 10
+
 
 @dataclass
 class Hand:
@@ -29,7 +35,7 @@ class Game:
         if declarer_bolted:
             for player in self.players:
                 if player.name == hand.declarer:
-                    player.bolts += 1
+                    player.add_bolt()
         for player in self.players:
             if player.name in hand.no_tricks:
                 player.score -= 10
