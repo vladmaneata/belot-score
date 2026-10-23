@@ -23,6 +23,24 @@ class Hand:
     no_tricks: set[str]
     others: dict[str, int]
 
+    def __post_init__(self) -> None:
+        for values in self.others.values():
+            if values < 0:
+                raise ValueError("Points for other players cannot be negative")
+        if self.value <= 0:
+            raise ValueError("Hand value must be positive")
+        if sum(self.others.values()) > self.value:
+            raise ValueError("Sum of others' points cannot exceed hand value")
+        if self.declarer in self.others:
+            raise ValueError("Declarer's points should not be written")
+        for player in self.no_tricks:
+            if (player not in self.others) and player != self.declarer:
+                raise ValueError(
+                    "No-tricks player must be in others or be the declarer"
+                )
+            if self.others.get(player, 0) != 0:
+                raise ValueError("Players with no tricks should not have points")
+
 
 @dataclass
 class Game:
@@ -31,8 +49,12 @@ class Game:
     winner: Player | None = None
 
     def play_hand(self, hand: Hand) -> None:
+        players_in_hand = {hand.declarer} | set(hand.others.keys())
+        players_in_game = {player.name for player in self.players}
+        if players_in_hand != players_in_game:
+            raise ValueError("Some players in the hand are not in the game")
         points, declarer_bolted = score_hand(hand.value, hand.declarer, hand.others)
-        if declarer_bolted:
+        if declarer_bolted and hand.declarer not in hand.no_tricks:
             for player in self.players:
                 if player.name == hand.declarer:
                     player.add_bolt()
