@@ -34,3 +34,7 @@ Open questions (decide later)
 - Teams variant: how do the rules above apply to 2 vs 2?
 - Input validation: allowed hand values, declarer not in `others`,
   no negative points.
+- Assumption to confirm: a declarer with no tricks gets -10 but no bolt.
+- Idea: "rule violation" button, also -10.
+- Possible validation: if the declarer is in no_tricks, the others'
+  points must sum to the hand value.
