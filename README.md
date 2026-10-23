@@ -11,6 +11,7 @@ Score keeper for the Belot card game, built as a learning project.
 
 ```
 uv sync
+uv run pre-commit install
 ```
 
 On networks with custom TLS certificates, add `--system-certs` to uv commands.
