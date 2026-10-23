@@ -28,3 +28,28 @@ def test_declarer_bolted_resets_bolts_and_subtracts_score():
     result_score = {player.name: player.score for player in game.players}
     assert result_bolts == {"A": 0, "B": 0, "C": 0}
     assert result_score == {"A": 36, "B": 15, "C": 20}
+
+
+def test_winner_is_set_when_target_reached():
+    players = [Player("A", 95), Player("B", 90), Player("C", 80)]
+    game = Game(players)
+    hand = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 0})
+    game.play_hand(hand)
+    assert game.winner is not None
+    assert game.winner.name == "A"
+
+def test_target_increases_when_multiple_winners():
+    players = [Player("A", 95), Player("B", 100), Player("C", 80)]
+    game = Game(players)
+    hand = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 0})
+    game.play_hand(hand)
+    assert game.winner is None
+    assert game.target == 151
+
+def test_no_winner_when_target_not_reached():
+    players = [Player("A", 50), Player("B", 60), Player("C", 70)]
+    game = Game(players)
+    hand = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 0})
+    game.play_hand(hand)
+    assert game.winner is None
+    assert game.target == 101

@@ -26,7 +26,11 @@ End of game
   - exactly one player has total >= target -> that player wins;
   - more than one player has total >= target -> target += 50, play on;
   - nobody -> play on.
+- The target rises at most once per hand (two players far above the
+  target is not possible with real hand values).
 
 Open questions (decide later)
 - If D fails and two other players tie for most points, who gets D's points?
 - Teams variant: how do the rules above apply to 2 vs 2?
+- Input validation: allowed hand values, declarer not in `others`,
+  no negative points.

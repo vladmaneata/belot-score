@@ -41,3 +41,14 @@ class Game:
                 player.score -= 10
             elif player.name in points:
                 player.score += points[player.name]
+        self._maybe_set_winner()
+
+    def _maybe_set_winner(self) -> None:
+        winners = []
+        for player in self.players:
+            if player.score >= self.target:
+                winners.append(player)
+        if len(winners) == 1:
+            self.winner = winners[0]
+        elif len(winners) > 1:
+            self.target += 50
