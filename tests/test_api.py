@@ -53,3 +53,68 @@ def test_play_hand_updates_scores():
     bolts = {player["name"]: player["bolts"] for player in players}
     assert scores == {"A": 11, "B": 5, "C": 0}
     assert bolts == {"A": 0, "B": 0, "C": 1}
+
+
+def test_play_hand_for_nonexistent_game_returns_404():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"] + 1
+
+    response = client.post(
+        f"/games/{game_id}/hands",
+        json={
+            "value": 16,
+            "declarer": "C",
+            "no_tricks": [],
+            "others": {"A": 0, "B": 0},
+        },
+    )
+
+    assert response.status_code == 404
+
+
+def test_play_hand_with_invalid_value_returns_422():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+
+    response = client.post(
+        f"/games/{game_id}/hands",
+        json={
+            "value": 0,
+            "declarer": "C",
+            "no_tricks": [],
+            "others": {"A": 0, "B": 0},
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_play_hand_after_winner_returns_409():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+    hand = {
+        "value": 16,
+        "declarer": "A",
+        "no_tricks": [],
+        "others": {"B": 0, "C": 0},
+    }
+
+    # A gets 16 per hand: 96 after 6 hands, 112 after 7
+    for _ in range(7):
+        response = client.post(f"/games/{game_id}/hands", json=hand)
+        assert response.status_code == 200
+
+    game = client.get(f"/games/{game_id}").json()
+    assert game["winner"] is not None
+
+    response = client.post(f"/games/{game_id}/hands", json=hand)
+    assert response.status_code == 409
+
+
+def test_get_nonexistent_game_returns_404():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"] + 1
+
+    response = client.get(f"/games/{game_id}")
+
+    assert response.status_code == 404
