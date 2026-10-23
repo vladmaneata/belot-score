@@ -38,6 +38,7 @@ def test_winner_is_set_when_target_reached():
     assert game.winner is not None
     assert game.winner.name == "A"
 
+
 def test_target_increases_when_multiple_winners():
     players = [Player("A", 95), Player("B", 100), Player("C", 80)]
     game = Game(players)
@@ -45,6 +46,7 @@ def test_target_increases_when_multiple_winners():
     game.play_hand(hand)
     assert game.winner is None
     assert game.target == 151
+
 
 def test_no_winner_when_target_not_reached():
     players = [Player("A", 50), Player("B", 60), Player("C", 70)]
