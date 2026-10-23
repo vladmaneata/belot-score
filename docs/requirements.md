@@ -28,6 +28,7 @@ End of game
   - nobody -> play on.
 - The target rises at most once per hand (two players far above the
   target is not possible with real hand values).
+- Once a winner is set, the game is closed: any new hand is rejected.
 
 Open questions (decide later)
 - If D fails and two other players tie for most points, who gets D's points?
@@ -38,3 +39,5 @@ Open questions (decide later)
 - Idea: "rule violation" button, also -10.
 - Possible validation: if the declarer is in no_tricks, the others'
   points must sum to the hand value.
+- Undo last hand: a button that reverts the most recent hand, in case
+  of a typo. Needs hand history.  
