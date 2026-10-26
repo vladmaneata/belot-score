@@ -17,6 +17,7 @@ uv run pre-commit install
 On networks with custom TLS certificates, add `--system-certs` to uv commands.
 
 ## Run
+Optional: copy `.env.example` to `.env` to change settings.
 
 Start the API server:
 
