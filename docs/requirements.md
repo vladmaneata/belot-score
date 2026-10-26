@@ -1,8 +1,8 @@
 Belot score keeper — v1 (MVP)
 
 Scope
-- 3 or 4 players, each playing for themselves.
-- Out of scope for v1: teams (2 vs 2), card combinations, custom rules.
+- 3 or 4 players, each playing for themselves, teams (2 vs 2).
+- Out of scope for v1: card combinations, custom rules.
 
 Entering a hand
 - Enter the hand value V (e.g. 16).
