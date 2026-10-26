@@ -18,9 +18,13 @@ On networks with custom TLS certificates, add `--system-certs` to uv commands.
 
 ## Run
 
+Start the API server:
+
 ```
-uv run belot-score
+uv run fastapi dev src/belot_score/api.py
 ```
+
+Then open http://127.0.0.1:8000/docs to try the API in the browser.
 
 ## Test
 
