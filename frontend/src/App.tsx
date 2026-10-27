@@ -27,7 +27,7 @@ function App() {
     setSeats(count);
     setError(null);
     if (count === 2) {
-      setPlayers(['Noi', "Voi"]);
+      setPlayers(["Noi", "Voi"]);
     } else {
       setPlayers(Array(count).fill(""));
     }
