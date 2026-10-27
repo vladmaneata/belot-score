@@ -20,3 +20,21 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run pytest -v
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # Run every command from the frontend folder
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      # Install Node 22, the same version you use locally
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Install exact versions from package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
