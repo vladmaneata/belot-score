@@ -35,7 +35,12 @@ def health() -> dict[str, str]:
 @app.post("/games", status_code=201)
 def create_game(request: CreateGameRequest) -> dict[str, int]:
     game_id = len(games) + 1
-    games[game_id] = Game(players=[Player(name) for name in request.players])
+    try:
+        games[game_id] = Game(
+            players=[Player(name.strip()) for name in request.players]
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
     return {"game_id": game_id}
 
 

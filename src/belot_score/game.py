@@ -80,3 +80,13 @@ class Game:
             self.winner = winners[0]
         elif len(winners) > 1:
             self.target += 50
+
+    def __post_init__(self) -> None:
+        if len(self.players) not in (2, 3, 4):
+            raise ValueError("A game must have 2, 3, or 4 players")
+        player_names = [player.name for player in self.players]
+        for name in player_names:
+            if not name.strip():
+                raise ValueError("Player names cannot be empty")
+        if len(player_names) != len(set(player_names)):
+            raise ValueError("Player names must be unique")
