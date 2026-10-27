@@ -118,3 +118,25 @@ def test_get_nonexistent_game_returns_404():
     response = client.get(f"/games/{game_id}")
 
     assert response.status_code == 404
+
+
+def test_create_game_with_empty_player_name_returns_422():
+    response = client.post("/games", json={"players": ["A", " ", "C"]})
+    assert response.status_code == 422
+
+
+def test_create_game_with_duplicate_player_names_returns_422():
+    response = client.post("/games", json={"players": ["A", "B", "A"]})
+    assert response.status_code == 422
+
+
+def test_create_game_with_invalid_number_of_players_returns_422():
+    response = client.post("/games", json={"players": ["A"]})
+    assert response.status_code == 422
+    response = client.post("/games", json={"players": ["A", "B", "C", "D", "E"]})
+    assert response.status_code == 422
+
+
+def test_create_game_with_names_differing_only_by_spaces_returns_422():
+    response = client.post("/games", json={"players": ["Ion", "Ion ", "Ana"]})
+    assert response.status_code == 422

@@ -67,3 +67,21 @@ def test_declarer_in_no_tricks_loses_ten_without_a_bolt():
         "B": 0,
         "C": 0,
     }
+
+
+@pytest.mark.parametrize("name", ["", " ", "      "])
+def test_game_rejects_empty_player_names(name):
+    with pytest.raises(ValueError):
+        Game([Player("A"), Player(name), Player("C")])
+
+
+def test_game_rejects_duplicate_player_names():
+    with pytest.raises(ValueError):
+        Game([Player("A"), Player("B"), Player("A")])
+
+
+def test_game_rejects_invalid_number_of_players():
+    with pytest.raises(ValueError):
+        Game([Player("A")])
+    with pytest.raises(ValueError):
+        Game([Player("A"), Player("B"), Player("C"), Player("D"), Player("E")])
