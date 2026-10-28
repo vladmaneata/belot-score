@@ -30,9 +30,13 @@ End of game
   target is not possible with real hand values).
 - Once a winner is set, the game is closed: any new hand is rejected.
 
+Hand history
+- After each hand, the game records: the hand value, the declarer,
+  whether the declarer got a bolt, and every player's total after the hand.
+- The history is shown as a score sheet, one row per hand.
+
 Open questions (decide later)
 - If D fails and two other players tie for most points, who gets D's points?
-- Teams variant: how do the rules above apply to 2 vs 2?
 - Input validation: allowed hand values, declarer not in `others`,
   no negative points.
 - Assumption to confirm: a declarer with no tricks gets -10 but no bolt.
