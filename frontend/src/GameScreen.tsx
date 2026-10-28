@@ -21,6 +21,7 @@ function GameScreen({ gameId }: GameScreenProps) {
   const [points, setPoints] = useState<Record<string, string>>({});
   const [value, setValue] = useState("");
   const [noTricks, setNoTricks] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGame() {
@@ -41,6 +42,47 @@ function GameScreen({ gameId }: GameScreenProps) {
     } else {
       setNoTricks([...noTricks, name]);
       setPoints({ ...points, [name]: "0" });
+    }
+  }
+  async function submitHand(declarer: string | null) {
+    if (!declarer) {
+      setError("No declarer found");
+      return;
+    }
+    if (!game) {
+      setError("Game not loaded");
+      return;
+    }
+    const others: Record<string, number> = {};
+    for (const name of names) {
+      if (name !== declarer) {
+        others[name] = Number(points[name]);
+      }
+    }
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/games/${gameId}/hands`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          value: Number(value),
+          declarer: declarer,
+          no_tricks: noTricks,
+          others: others,
+        }),
+      },
+    );
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.detail);
+    } else {
+      setError(null);
+      setGame(data);
+      setValue("");
+      setNoTricks([]);
+      setPoints({});
     }
   }
   const names = game.players.map((player) => player.name);
@@ -106,6 +148,10 @@ function GameScreen({ gameId }: GameScreenProps) {
           </div>
         ))}
       </div>
+      {error && <div style={{ color: "red" }}>{error}</div>}
+      <button type="button" onClick={() => submitHand(declarer)}>
+        Submit Hand
+      </button>
     </div>
   );
 }
