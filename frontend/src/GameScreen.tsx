@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 
 type GameScreenProps = {
   gameId: number;
+  onNewGame: () => void;
 };
 type Player = {
   name: string;
@@ -25,7 +26,7 @@ type HandRecord = {
   totals: Record<string, number>;
 };
 
-function GameScreen({ gameId }: GameScreenProps) {
+function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   const [game, setGame] = useState<Game | null>(null);
   const [points, setPoints] = useState<Record<string, string>>({});
   const [value, setValue] = useState("");
@@ -139,48 +140,67 @@ function GameScreen({ gameId }: GameScreenProps) {
                 </td>
               </tr>
             ))}
-            <tr>
-              {game.players.map((player) => (
-                <td key={player.name}>
+            {game.winner ? (
+              <>
+                <tr>
+                  <td colSpan={game.players.length + 2}>
+                    Winner: {game.winner.name}
+                  </td>
+                </tr>
+                <tr>
+                  <td colSpan={game.players.length + 2}>
+                    <button type="button" onClick={onNewGame}>
+                      Partidă nouă
+                    </button>
+                  </td>
+                </tr>
+              </>
+            ) : (
+              <tr>
+                {game.players.map((player) => (
+                  <td key={player.name}>
+                    <input
+                      type="number"
+                      style={{ width: "2rem" }}
+                      value={
+                        noTricks.includes(player.name)
+                          ? "-10"
+                          : points[player.name] || ""
+                      }
+                      disabled={noTricks.includes(player.name)}
+                      onChange={(e) =>
+                        setPoints({ ...points, [player.name]: e.target.value })
+                      }
+                      placeholder={
+                        declarer === player.name
+                          ? declarerScore?.toString()
+                          : ""
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleNoTrick(player.name)}
+                    >
+                      {noTricks.includes(player.name)
+                        ? "Undo No Tricks"
+                        : "No Tricks"}
+                    </button>
+                  </td>
+                ))}
+                <td>
                   <input
+                    autoFocus
                     type="number"
                     style={{ width: "2rem" }}
-                    value={
-                      noTricks.includes(player.name)
-                        ? "-10"
-                        : points[player.name] || ""
-                    }
-                    disabled={noTricks.includes(player.name)}
-                    onChange={(e) =>
-                      setPoints({ ...points, [player.name]: e.target.value })
-                    }
-                    placeholder={
-                      declarer === player.name ? declarerScore?.toString() : ""
-                    }
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
                   />
-                  <button
-                    type="button"
-                    onClick={() => toggleNoTrick(player.name)}
-                  >
-                    {noTricks.includes(player.name)
-                      ? "Undo No Tricks"
-                      : "No Tricks"}
-                  </button>
                 </td>
-              ))}
-              <td>
-                <input
-                  autoFocus
-                  type="number"
-                  style={{ width: "2rem" }}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                />
-              </td>
-              <td>
-                <button type="submit">Submit Hand</button>
-              </td>
-            </tr>
+                <td>
+                  <button type="submit">Submit Hand</button>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </form>

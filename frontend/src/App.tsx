@@ -46,7 +46,16 @@ function App() {
     label = `Selected a table with ${seats} seats`;
   }
   if (gameId !== null) {
-    return <GameScreen gameId={gameId} />;
+    return (
+      <GameScreen
+        gameId={gameId}
+        onNewGame={() => {
+          setGameId(null);
+          setSeats(null);
+          setPlayers([]);
+        }}
+      />
+    );
   }
   return (
     <div>
