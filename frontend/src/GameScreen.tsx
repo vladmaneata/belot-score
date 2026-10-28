@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { declarerPoints, findDeclarer } from "./handLogic";
+import type { FormEvent } from "react";
 
 type GameScreenProps = {
   gameId: number;
@@ -13,7 +14,15 @@ type Player = {
 type Game = {
   players: Player[];
   target: number;
+  history: HandRecord[];
   winner: Player | null;
+};
+
+type HandRecord = {
+  value: number;
+  declarer: string;
+  declarer_bolted: boolean;
+  totals: Record<string, number>;
 };
 
 function GameScreen({ gameId }: GameScreenProps) {
@@ -43,6 +52,10 @@ function GameScreen({ gameId }: GameScreenProps) {
       setNoTricks([...noTricks, name]);
       setPoints({ ...points, [name]: "0" });
     }
+  }
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submitHand(declarer);
   }
   async function submitHand(declarer: string | null) {
     if (!declarer) {
@@ -93,65 +106,85 @@ function GameScreen({ gameId }: GameScreenProps) {
   return (
     <div>
       <h2>Game {gameId}</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Score</th>
-            <th>Bolts</th>
-          </tr>
-        </thead>
-        <tbody>
-          {game.players.map((player) => (
-            <tr key={player.name}>
-              <td>{player.name}</td>
-              <td>{player.score}</td>
-              <td>{player.bolts}</td>
+      <form onSubmit={handleSubmit}>
+        <table>
+          <thead>
+            <tr>
+              {game.players.map((player) => (
+                <th key={player.name}>
+                  {player.name}
+                  <br />
+                  <small>BT: {player.bolts}</small>
+                </th>
+              ))}
+              <th>Joaca</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div>
-        <label>
-          Joaca
-          <input
-            type="number"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </label>
-      </div>
-      <div>
-        {game.players.map((player) => (
-          <div key={player.name}>
-            <label>
-              {player.name}
-              <input
-                type="number"
-                value={
-                  noTricks.includes(player.name)
-                    ? "-10"
-                    : points[player.name] || ""
-                }
-                disabled={noTricks.includes(player.name)}
-                onChange={(e) =>
-                  setPoints({ ...points, [player.name]: e.target.value })
-                }
-                placeholder={
-                  declarer === player.name ? declarerScore?.toString() : ""
-                }
-              />
-            </label>
-            <button type="button" onClick={() => toggleNoTrick(player.name)}>
-              {noTricks.includes(player.name) ? "Undo No Tricks" : "No Tricks"}
-            </button>
-          </div>
-        ))}
-      </div>
-      {error && <div style={{ color: "red" }}>{error}</div>}
-      <button type="button" onClick={() => submitHand(declarer)}>
-        Submit Hand
-      </button>
+          </thead>
+          <tbody>
+            {game.history.map((hand, index) => (
+              <tr key={index}>
+                {names.map((name) => (
+                  <td key={name}>
+                    {hand.declarer === name ? (
+                      <strong>
+                        {hand.declarer_bolted ? "BT" : hand.totals[name]}
+                      </strong>
+                    ) : (
+                      hand.totals[name]
+                    )}
+                  </td>
+                ))}
+                <td>
+                  <strong>{hand.value}</strong>
+                </td>
+              </tr>
+            ))}
+            <tr>
+              {game.players.map((player) => (
+                <td key={player.name}>
+                  <input
+                    type="number"
+                    style={{ width: "2rem" }}
+                    value={
+                      noTricks.includes(player.name)
+                        ? "-10"
+                        : points[player.name] || ""
+                    }
+                    disabled={noTricks.includes(player.name)}
+                    onChange={(e) =>
+                      setPoints({ ...points, [player.name]: e.target.value })
+                    }
+                    placeholder={
+                      declarer === player.name ? declarerScore?.toString() : ""
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => toggleNoTrick(player.name)}
+                  >
+                    {noTricks.includes(player.name)
+                      ? "Undo No Tricks"
+                      : "No Tricks"}
+                  </button>
+                </td>
+              ))}
+              <td>
+                <input
+                  autoFocus
+                  type="number"
+                  style={{ width: "2rem" }}
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                />
+              </td>
+              <td>
+                <button type="submit">Submit Hand</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </form>
+      {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
 }
