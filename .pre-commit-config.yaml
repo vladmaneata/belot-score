@@ -38,3 +38,9 @@ repos:
         language: system
         files: ^frontend/
         pass_filenames: false
+      - id: frontend-test
+        name: vitest
+        entry: npm --prefix frontend run test
+        language: system
+        files: ^frontend/
+        pass_filenames: false
