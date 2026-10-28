@@ -20,6 +20,7 @@ function GameScreen({ gameId }: GameScreenProps) {
   const [game, setGame] = useState<Game | null>(null);
   const [points, setPoints] = useState<Record<string, string>>({});
   const [value, setValue] = useState("");
+  const [noTricks, setNoTricks] = useState<string[]>([]);
 
   useEffect(() => {
     async function loadGame() {
@@ -32,6 +33,15 @@ function GameScreen({ gameId }: GameScreenProps) {
   }, [gameId]);
   if (game === null) {
     return <p>Loading...</p>;
+  }
+  function toggleNoTrick(name: string) {
+    if (noTricks.includes(name)) {
+      setNoTricks(noTricks.filter((n) => n !== name));
+      setPoints({ ...points, [name]: "" });
+    } else {
+      setNoTricks([...noTricks, name]);
+      setPoints({ ...points, [name]: "0" });
+    }
   }
   const names = game.players.map((player) => player.name);
   const declarer = findDeclarer(names, points);
@@ -76,7 +86,12 @@ function GameScreen({ gameId }: GameScreenProps) {
               {player.name}
               <input
                 type="number"
-                value={points[player.name] || ""}
+                value={
+                  noTricks.includes(player.name)
+                    ? "-10"
+                    : points[player.name] || ""
+                }
+                disabled={noTricks.includes(player.name)}
                 onChange={(e) =>
                   setPoints({ ...points, [player.name]: e.target.value })
                 }
@@ -85,6 +100,9 @@ function GameScreen({ gameId }: GameScreenProps) {
                 }
               />
             </label>
+            <button type="button" onClick={() => toggleNoTrick(player.name)}>
+              {noTricks.includes(player.name) ? "Undo No Tricks" : "No Tricks"}
+            </button>
           </div>
         ))}
       </div>
