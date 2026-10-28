@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { declarerPoints, findDeclarer } from "./handLogic";
 
 type GameScreenProps = {
   gameId: number;
@@ -32,6 +33,11 @@ function GameScreen({ gameId }: GameScreenProps) {
   if (game === null) {
     return <p>Loading...</p>;
   }
+  const names = game.players.map((player) => player.name);
+  const declarer = findDeclarer(names, points);
+  const declarerScore = declarer
+    ? declarerPoints(value, points, declarer)
+    : null;
   return (
     <div>
       <h2>Game {gameId}</h2>
@@ -73,6 +79,9 @@ function GameScreen({ gameId }: GameScreenProps) {
                 value={points[player.name] || ""}
                 onChange={(e) =>
                   setPoints({ ...points, [player.name]: e.target.value })
+                }
+                placeholder={
+                  declarer === player.name ? declarerScore?.toString() : ""
                 }
               />
             </label>
