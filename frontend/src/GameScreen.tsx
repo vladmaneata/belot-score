@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+
+type GameScreenProps = {
+  gameId: number;
+};
+type Player = {
+  name: string;
+  score: number;
+  bolts: number;
+};
+
+type Game = {
+  players: Player[];
+  target: number;
+  winner: Player | null;
+};
+
+function GameScreen({ gameId }: GameScreenProps) {
+  const [game, setGame] = useState<Game | null>(null);
+  const [points, setPoints] = useState<Record<string, string>>({});
+  const [value, setValue] = useState("");
+
+  useEffect(() => {
+    async function loadGame() {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/games/${gameId}`,
+      );
+      setGame(await response.json());
+    }
+    loadGame();
+  }, [gameId]);
+  if (game === null) {
+    return <p>Loading...</p>;
+  }
+  return (
+    <div>
+      <h2>Game {gameId}</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Score</th>
+            <th>Bolts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {game.players.map((player) => (
+            <tr key={player.name}>
+              <td>{player.name}</td>
+              <td>{player.score}</td>
+              <td>{player.bolts}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div>
+        <label>
+          Joaca
+          <input
+            type="number"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+      </div>
+      <div>
+        {game.players.map((player) => (
+          <div key={player.name}>
+            <label>
+              {player.name}
+              <input
+                type="number"
+                value={points[player.name] || ""}
+                onChange={(e) =>
+                  setPoints({ ...points, [player.name]: e.target.value })
+                }
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default GameScreen;

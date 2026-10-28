@@ -1,4 +1,5 @@
 import { useState } from "react";
+import GameScreen from "./GameScreen";
 
 function App() {
   const [players, setPlayers] = useState<string[]>([]);
@@ -44,7 +45,9 @@ function App() {
   } else if (seats !== null) {
     label = `Selected a table with ${seats} seats`;
   }
-
+  if (gameId !== null) {
+    return <GameScreen gameId={gameId} />;
+  }
   return (
     <div>
       <h1>Belot score</h1>
@@ -66,7 +69,6 @@ function App() {
       </ul>
       {error && <p style={{ color: "red" }}>{error}</p>}
       <button onClick={startGame}>Start Game</button>
-      {gameId !== null && <p>Game ID: {gameId}</p>}
     </div>
   );
 }
