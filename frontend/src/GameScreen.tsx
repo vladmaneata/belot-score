@@ -33,6 +33,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   const [noTricks, setNoTricks] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [askingPlayer, setAskingPlayer] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGame() {
@@ -78,19 +79,24 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
       setPoints({ ...points, [name]: "0" });
     }
   }
+  function answerYes() {
+    if (askingPlayer) {
+      sendHand(askingPlayer, noTricks);
+      setAskingPlayer(null);
+    }
+  }
+  function answerNo() {
+    if (askingPlayer) {
+      sendHand(askingPlayer, [...noTricks, askingPlayer]);
+      setAskingPlayer(null);
+    }
+  }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     submitHand(declarer);
   }
-  async function submitHand(declarer: string | null) {
-    if (!declarer) {
-      setError("No declarer found");
-      return;
-    }
-    if (!game) {
-      setError("Game not loaded");
-      return;
-    }
+  async function sendHand(declarer: string, noTricksList: string[]) {
     const others: Record<string, number> = {};
     for (const name of names) {
       if (name !== declarer) {
@@ -107,7 +113,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
         body: JSON.stringify({
           value: Number(value),
           declarer: declarer,
-          no_tricks: noTricks,
+          no_tricks: noTricksList,
           others: others,
         }),
       },
@@ -121,6 +127,23 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
       setValue("");
       setNoTricks([]);
       setPoints({});
+    }
+  }
+  async function submitHand(declarer: string | null) {
+    if (!declarer) {
+      setError("No declarer found");
+      return;
+    }
+    if (!game) {
+      setError("Game not loaded");
+      return;
+    }
+    const declarerScore = declarerPoints(value, points, declarer);
+    if (declarerScore === 0) {
+      setAskingPlayer(declarer);
+      return;
+    } else {
+      sendHand(declarer, noTricks);
     }
   }
   const names = game.players.map((player) => player.name);
@@ -228,6 +251,19 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           </tbody>
         </table>
       </form>
+      {askingPlayer !== null && (
+        <div
+          style={{ border: "1px solid", padding: "1rem", maxWidth: "16rem" }}
+        >
+          <p>{askingPlayer} a luat ceva?</p>
+          <button type="button" onClick={answerYes}>
+            Da
+          </button>
+          <button type="button" onClick={answerNo}>
+            Nu
+          </button>
+        </div>
+      )}
       {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
