@@ -69,27 +69,60 @@ function App() {
     return <GameScreen gameId={gameId} onNewGame={onNewGame} />;
   }
   return (
-    <div>
-      <h1>Belot score</h1>
-      <button onClick={() => chooseTable(3)}>Table with 3 seats</button>
-      <button onClick={() => chooseTable(4)}>Table with 4 seats</button>
-      <button onClick={() => chooseTable(2)}>Table with 2 teams </button>
-      <p>{label}</p>
-      <pre>{JSON.stringify(players)}</pre>
-      <ul>
-        {players.map((player, index) => (
-          <li key={index}>
-            <input
-              type="text"
-              value={player}
-              onChange={(e) => updatePlayer(index, e.target.value)}
-            />
-          </li>
-        ))}
-      </ul>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      <button onClick={startGame}>Start Game</button>
-    </div>
+    <main className="app-shell setup-screen">
+      <header className="screen-heading">
+        <p className="eyebrow">Scorekeeping for the table</p>
+        <h1>Belot score</h1>
+      </header>
+      <section className="setup-card" aria-label="Start a game">
+        <h2>Choose your table</h2>
+        <div className="table-options">
+          <button
+            className="button button-secondary"
+            onClick={() => chooseTable(3)}
+          >
+            3 seats
+          </button>
+          <button
+            className="button button-secondary"
+            onClick={() => chooseTable(4)}
+          >
+            4 seats
+          </button>
+          <button
+            className="button button-secondary"
+            onClick={() => chooseTable(2)}
+          >
+            2 teams
+          </button>
+        </div>
+        <p className="selection-label">{label}</p>
+        {seats !== null && (
+          <ul className="player-list">
+            {players.map((player, index) => (
+              <li key={index}>
+                <label className="player-field">
+                  <span>Player {index + 1}</span>
+                  <input
+                    type="text"
+                    value={player}
+                    onChange={(e) => updatePlayer(index, e.target.value)}
+                    aria-label={`Player ${index + 1} name`}
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error && <p className="form-error">{error}</p>}
+        <button
+          className="button button-primary start-button"
+          onClick={startGame}
+        >
+          Start Game
+        </button>
+      </section>
+    </main>
   );
 }
 

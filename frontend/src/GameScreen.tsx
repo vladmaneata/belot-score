@@ -152,120 +152,173 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     ? declarerPoints(value, points, declarer)
     : null;
   return (
-    <div>
-      <h2>Game {gameId}</h2>
+    <main className="app-shell game-screen">
+      <header className="game-heading">
+        <div>
+          <p className="eyebrow">Current game</p>
+          <h1>Game {gameId}</h1>
+        </div>
+      </header>
       <form onSubmit={handleSubmit}>
-        <table>
-          <thead>
-            <tr>
-              {game.players.map((player) => (
-                <th key={player.name}>
-                  {player.name}
-                  <br />
-                  <small>BT: {player.bolts}</small>
-                </th>
-              ))}
-              <th>Joaca</th>
-            </tr>
-          </thead>
-          <tbody>
-            {game.history.map((hand, index) => (
-              <tr key={index}>
-                {names.map((name) => (
-                  <td key={name}>
-                    {hand.declarer === name ? (
-                      <strong>
-                        {hand.declarer_bolted ? "BT" : hand.totals[name]}
-                      </strong>
-                    ) : (
-                      hand.totals[name]
-                    )}
-                  </td>
-                ))}
-                <td>
-                  <strong>{hand.value}</strong>
-                </td>
-              </tr>
-            ))}
-            {game.winner ? (
-              <>
-                <tr>
-                  <td colSpan={game.players.length + 2}>
-                    Winner: {game.winner.name}
-                  </td>
-                </tr>
-                <tr>
-                  <td colSpan={game.players.length + 2}>
-                    <button type="button" onClick={onNewGame}>
-                      Partidă nouă
-                    </button>
-                  </td>
-                </tr>
-              </>
-            ) : (
+        <div className="score-sheet-wrap">
+          <table className="score-sheet">
+            <thead>
               <tr>
                 {game.players.map((player) => (
-                  <td key={player.name}>
-                    <input
-                      type="number"
-                      style={{ width: "2rem" }}
-                      value={
-                        noTricks.includes(player.name)
-                          ? "-10"
-                          : points[player.name] || ""
-                      }
-                      disabled={noTricks.includes(player.name)}
-                      onChange={(e) =>
-                        setPoints({ ...points, [player.name]: e.target.value })
-                      }
-                      placeholder={
-                        declarer === player.name
-                          ? declarerScore?.toString()
-                          : ""
-                      }
-                    />
-                    <button
-                      type="button"
-                      onClick={() => toggleNoTrick(player.name)}
-                    >
-                      {noTricks.includes(player.name)
-                        ? "Undo No Tricks"
-                        : "No Tricks"}
-                    </button>
-                  </td>
+                  <th key={player.name} scope="col">
+                    <span className="player-name">{player.name}</span>
+                    <small className="bolt-count">BT: {player.bolts}</small>
+                  </th>
                 ))}
-                <td>
-                  <input
-                    autoFocus
-                    type="number"
-                    style={{ width: "2rem" }}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                  />
-                </td>
-                <td>
-                  <button type="submit">Submit Hand</button>
-                </td>
+                <th scope="col" className="hand-column">
+                  Joaca
+                </th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {game.history.map((hand, index) => (
+                <tr key={index}>
+                  {names.map((name) => (
+                    <td key={name}>
+                      {hand.declarer === name ? (
+                        <strong>
+                          {hand.declarer_bolted ? "BT" : hand.totals[name]}
+                        </strong>
+                      ) : (
+                        hand.totals[name]
+                      )}
+                    </td>
+                  ))}
+                  <td className="hand-value">
+                    <strong>{hand.value}</strong>
+                  </td>
+                </tr>
+              ))}
+              {game.winner ? (
+                <>
+                  <tr>
+                    <td
+                      className="winner-cell"
+                      colSpan={game.players.length + 1}
+                    >
+                      Winner: {game.winner.name}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      className="new-game-cell"
+                      colSpan={game.players.length + 1}
+                    >
+                      <button
+                        className="button button-secondary"
+                        type="button"
+                        onClick={onNewGame}
+                      >
+                        Partidă nouă
+                      </button>
+                    </td>
+                  </tr>
+                </>
+              ) : (
+                <tr className="entry-row">
+                  {game.players.map((player) => (
+                    <td
+                      className={
+                        noTricks.includes(player.name)
+                          ? "no-tricks-cell"
+                          : undefined
+                      }
+                      key={player.name}
+                    >
+                      <div className="player-entry">
+                        <input
+                          className="score-input"
+                          aria-label={`${player.name} score`}
+                          type="number"
+                          value={
+                            noTricks.includes(player.name)
+                              ? "-10"
+                              : points[player.name] || ""
+                          }
+                          disabled={noTricks.includes(player.name)}
+                          onChange={(e) =>
+                            setPoints({
+                              ...points,
+                              [player.name]: e.target.value,
+                            })
+                          }
+                          placeholder={
+                            declarer === player.name
+                              ? declarerScore?.toString()
+                              : ""
+                          }
+                        />
+                        <button
+                          className="button no-tricks-button"
+                          type="button"
+                          aria-label={
+                            noTricks.includes(player.name)
+                              ? `Undo No Tricks for ${player.name}`
+                              : `Mark ${player.name} as No Tricks`
+                          }
+                          onClick={() => toggleNoTrick(player.name)}
+                        >
+                          {noTricks.includes(player.name) ? "Undo" : "-10"}
+                        </button>
+                      </div>
+                    </td>
+                  ))}
+                  <td className="hand-entry-cell">
+                    <input
+                      className="score-input hand-input"
+                      aria-label="Hand value"
+                      autoFocus
+                      type="number"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                    />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {!game.winner && (
+          <button className="button button-primary submit-button" type="submit">
+            Submit hand
+          </button>
+        )}
       </form>
       {askingPlayer !== null && (
-        <div
-          style={{ border: "1px solid", padding: "1rem", maxWidth: "16rem" }}
-        >
-          <p>{askingPlayer} a luat ceva?</p>
-          <button type="button" onClick={answerYes}>
-            Da
-          </button>
-          <button type="button" onClick={answerNo}>
-            Nu
-          </button>
+        <div className="dialog-backdrop">
+          <section
+            className="confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="no-tricks-question"
+          >
+            <p id="no-tricks-question">{askingPlayer} a luat ceva?</p>
+            <div className="dialog-actions">
+              <button
+                className="button button-primary"
+                type="button"
+                onClick={answerYes}
+              >
+                Da
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={answerNo}
+              >
+                Nu
+              </button>
+            </div>
+          </section>
         </div>
       )}
-      {error && <p style={{ color: "red" }}>{error}</p>}
-    </div>
+      {error && <p className="form-error game-error">{error}</p>}
+    </main>
   );
 }
 
