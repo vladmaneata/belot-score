@@ -1,9 +1,12 @@
 import { useState } from "react";
 import GameScreen from "./GameScreen";
+import { parseGameId } from "./gameUrl";
 
 function App() {
   const [players, setPlayers] = useState<string[]>([]);
-  const [gameId, setGameId] = useState<number | null>(null);
+  const [gameId, setGameId] = useState<number | null>(
+    parseGameId(window.location.hash),
+  );
   const [seats, setSeats] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,6 +21,7 @@ function App() {
     const data = await response.json();
     if (response.ok) {
       setGameId(data.game_id);
+      window.location.hash = `game-${data.game_id}`;
       setError(null);
     } else {
       setError(data.detail || "Failed to start game");
@@ -39,6 +43,13 @@ function App() {
     setPlayers(players.map((p, i) => (i === index ? value : p)));
   }
 
+  function onNewGame() {
+    setGameId(null);
+    setSeats(null);
+    setPlayers([]);
+    window.location.hash = "";
+  }
+
   let label = "No table selected";
   if (seats === 2) {
     label = "Selected a table with 2 teams";
@@ -46,16 +57,7 @@ function App() {
     label = `Selected a table with ${seats} seats`;
   }
   if (gameId !== null) {
-    return (
-      <GameScreen
-        gameId={gameId}
-        onNewGame={() => {
-          setGameId(null);
-          setSeats(null);
-          setPlayers([]);
-        }}
-      />
-    );
+    return <GameScreen gameId={gameId} onNewGame={onNewGame} />;
   }
   return (
     <div>
