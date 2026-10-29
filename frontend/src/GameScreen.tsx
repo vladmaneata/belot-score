@@ -36,6 +36,8 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
 
   useEffect(() => {
     async function loadGame() {
+      setGame(null);
+      setLoadError(null);
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/games/${gameId}`,
       );

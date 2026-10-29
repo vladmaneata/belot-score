@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import GameScreen from "./GameScreen";
 import { parseGameId } from "./gameUrl";
 
@@ -9,6 +9,15 @@ function App() {
   );
   const [seats, setSeats] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleHashChange() {
+      console.log("hash changed:", window.location.hash);
+      setGameId(parseGameId(window.location.hash));
+    }
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
   async function startGame() {
     const response = await fetch(`${import.meta.env.VITE_API_URL}/games`, {
