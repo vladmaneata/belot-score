@@ -32,17 +32,41 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   const [value, setValue] = useState("");
   const [noTricks, setNoTricks] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadGame() {
+      setGame(null);
+      setLoadError(null);
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/games/${gameId}`,
       );
-      setGame(await response.json());
+      const data = await response.json();
+      if (!response.ok) {
+        setLoadError(data.detail);
+      } else {
+        setLoadError(null);
+        setError(null);
+        setGame(data);
+      }
     }
     loadGame();
   }, [gameId]);
   if (game === null) {
+    if (loadError) {
+      return (
+        <>
+          <p style={{ color: "red" }}>{loadError}</p>
+          <button
+            type="button"
+            style={{ marginTop: "1em", width: "10%", marginLeft: "45%" }}
+            onClick={onNewGame}
+          >
+            Partidă nouă
+          </button>
+        </>
+      );
+    }
     return <p>Loading...</p>;
   }
   function toggleNoTrick(name: string) {
