@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { declarerPoints, findDeclarer } from "./handLogic";
 import type { FormEvent } from "react";
 
@@ -34,6 +34,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [askingPlayer, setAskingPlayer] = useState<string | null>(null);
+  const valueInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     async function loadGame() {
@@ -95,6 +96,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     event.preventDefault();
 
     submitHand(declarer);
+    valueInputRef.current?.focus();
   }
   async function sendHand(declarer: string, noTricksList: string[]) {
     const others: Record<string, number> = {};
@@ -271,6 +273,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                   <td className="hand-entry-cell">
                     <input
                       className="score-input hand-input"
+                      ref={valueInputRef}
                       aria-label="Hand value"
                       autoFocus
                       type="number"
