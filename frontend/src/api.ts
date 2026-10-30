@@ -1,0 +1,35 @@
+const API_URL = import.meta.env.VITE_API_URL;
+
+export function createGame(players: string[]) {
+  return fetch(`${API_URL}/games`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ players }),
+  });
+}
+export function postHand(
+  gameId: number,
+  value: string,
+  declarer: string,
+  noTricks: string[],
+  others: Record<string, number>,
+) {
+  return fetch(`${API_URL}/games/${gameId}/hands`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      value: Number(value),
+      declarer,
+      no_tricks: noTricks,
+      others,
+    }),
+  });
+}
+
+export function fetchGame(gameId: number) {
+  return fetch(`${API_URL}/games/${gameId}`);
+}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import GameScreen from "./GameScreen";
+import { createGame } from "./api";
 import { parseGameId } from "./gameUrl";
 
 function App() {
@@ -20,13 +21,7 @@ function App() {
   }, []);
 
   async function startGame() {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/games`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ players }),
-    });
+    const response = await createGame(players);
     const data = await response.json();
     if (response.ok) {
       setGameId(data.game_id);

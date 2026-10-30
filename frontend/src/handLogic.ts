@@ -31,3 +31,18 @@ export function declarerPoints(
   }
   return parseInt(value, 10) - othersTotal;
 }
+
+export function buildOthers(
+  names: string[],
+  points: Record<string, string>,
+  declarer: string,
+): Record<string, number> {
+  const others: Record<string, number> = {};
+  for (const name of names) {
+    if (name !== declarer) {
+      const score = parseInt(points[name] || "0", 10);
+      others[name] = score;
+    }
+  }
+  return others;
+}
