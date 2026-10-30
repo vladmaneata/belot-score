@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { declarerPoints, findDeclarer } from "./handLogic";
+import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
 
 describe("findDeclarer", () => {
   it("returns the only player with an empty field", () => {
@@ -56,5 +56,29 @@ describe("declarerPoints", () => {
   it("the declarer can have zero points", () => {
     const result = declarerPoints("10", { A: "8", B: "2", C: "" }, "C");
     expect(result).toBe(0);
+  });
+});
+
+describe("buildOthers", () => {
+  it("builds the others correctly", () => {
+    const result = buildOthers(["A", "B", "C"], { A: "3", B: "2", C: "" }, "C");
+    expect(result).toEqual({ A: 3, B: 2 });
+  });
+  it("declarer has zero points", () => {
+    const result = buildOthers(
+      ["A", "B", "C"],
+      { A: "8", B: "2", C: "0" },
+      "C",
+    );
+    expect(result).toEqual({ A: 8, B: 2 });
+  });
+  it("works when the declarer's field was never typed", () => {
+    const result = buildOthers(["A", "B", "C"], { A: "3", B: "2" }, "C");
+    expect(result).toEqual({ A: 3, B: 2 });
+  });
+  it("numbers are not strings in the result", () => {
+    const result = buildOthers(["A", "B", "C"], { A: "3", B: "2", C: "" }, "C");
+    expect(typeof result.A).toBe("number");
+    expect(typeof result.B).toBe("number");
   });
 });

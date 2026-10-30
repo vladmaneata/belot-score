@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { declarerPoints, findDeclarer } from "./handLogic";
+import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
+import { postHand, fetchGame } from "./api";
 import type { FormEvent } from "react";
 
 type GameScreenProps = {
@@ -40,9 +41,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     async function loadGame() {
       setGame(null);
       setLoadError(null);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/games/${gameId}`,
-      );
+      const response = await fetchGame(gameId);
       const data = await response.json();
       if (!response.ok) {
         setLoadError(data.detail);
@@ -99,26 +98,13 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     valueInputRef.current?.focus();
   }
   async function sendHand(declarer: string, noTricksList: string[]) {
-    const others: Record<string, number> = {};
-    for (const name of names) {
-      if (name !== declarer) {
-        others[name] = Number(points[name]);
-      }
-    }
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/games/${gameId}/hands`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          value: Number(value),
-          declarer: declarer,
-          no_tricks: noTricksList,
-          others: others,
-        }),
-      },
+    const others = buildOthers(names, points, declarer);
+    const response = await postHand(
+      gameId,
+      value,
+      declarer,
+      noTricksList,
+      others,
     );
     const data = await response.json();
     if (!response.ok) {
