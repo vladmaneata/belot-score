@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -114,8 +114,6 @@ def handle_penalize(
     game_id: int, request: PenalizeRequest, session: SessionDep
 ) -> Game:
     game = load_game(session, game_id)
-    if not request.penalized_player:
-        raise HTTPException(status_code=422, detail="Penalized player is required")
     game.penalize(request.penalized_player)
     penalize(session, game_id, request.penalized_player)
     session.commit()
