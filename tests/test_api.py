@@ -173,3 +173,76 @@ def test_create_game_with_invalid_number_of_players_returns_422():
 def test_create_game_with_names_differing_only_by_spaces_returns_422():
     response = client.post("/games", json={"players": ["Ion", "Ion ", "Ana"]})
     assert response.status_code == 422
+
+
+def test_penalize_nonexistent_game_returns_404():
+    response = client.post("/games/999/penalize", json={"penalized_player": "A"})
+    assert response.status_code == 404
+
+
+def test_penalize_without_penalized_player_returns_422():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+    response = client.post(f"/games/{game_id}/penalize", json={"penalized_player": ""})
+    assert response.status_code == 422
+
+
+def test_penalize_after_winner_returns_409():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+    hand = {
+        "value": 16,
+        "declarer": "A",
+        "no_tricks": [],
+        "others": {"B": 0, "C": 0},
+    }
+
+    # A gets 16 per hand: 96 after 6 hands, 112 after 7
+    for _ in range(7):
+        response = client.post(f"/games/{game_id}/hands", json=hand)
+        assert response.status_code == 200
+
+    game = client.get(f"/games/{game_id}").json()
+    assert game["winner"] is not None
+
+    response = client.post(f"/games/{game_id}/penalize", json={"penalized_player": "A"})
+    assert response.status_code == 409
+
+
+def test_skip_hand_returns_updated_game():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+
+    response = client.post(f"/games/{game_id}/skip")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "players" in data
+    assert len(data["players"]) == 3
+
+
+def test_skip_hand_for_nonexistent_game_returns_404():
+    response = client.post("/games/99999/skip")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Game not found"
+
+
+def test_skip_hand_after_winner_returns_409():
+    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+    hand = {
+        "value": 16,
+        "declarer": "A",
+        "no_tricks": [],
+        "others": {"B": 0, "C": 0},
+    }
+
+    for _ in range(7):
+        response = client.post(f"/games/{game_id}/hands", json=hand)
+        assert response.status_code == 200
+
+    response = client.post(f"/games/{game_id}/skip")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Game is already over"
