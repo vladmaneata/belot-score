@@ -18,6 +18,19 @@ class HandRecord:
 
 
 @dataclass
+class SkipRecord:
+    totals: dict[str, int]
+    kind: Literal["skip"] = "skip"
+
+
+@dataclass
+class PenaltyRecord:
+    totals: dict[str, int]
+    player: str
+    kind: Literal["penalty"] = "penalty"
+
+
+@dataclass
 class Player:
     name: str
     score: int = 0
@@ -28,12 +41,6 @@ class Player:
         if self.bolts == 3:
             self.bolts = 0
             self.score -= 10
-
-
-@dataclass
-class SkipRecord:
-    totals: dict[str, int]
-    kind: Literal["skip"] = "skip"
 
 
 @dataclass
@@ -67,7 +74,7 @@ class Game:
     players: list[Player]
     target: int = 101
     winner: Player | None = None
-    history: list[HandRecord | SkipRecord] = field(default_factory=list)
+    history: list[HandRecord | SkipRecord | PenaltyRecord] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if len(self.players) not in (2, 3, 4):
@@ -112,6 +119,23 @@ class Game:
             raise GameOverError("Cannot skip hand after the game has a winner")
         self.history.append(
             SkipRecord(totals={player.name: player.score for player in self.players})
+        )
+
+    def penalize(self, player_name: str) -> None:
+        if self.winner is not None:
+            raise GameOverError("Cannot apply penalty after the game has a winner")
+        if player_name not in {player.name for player in self.players}:
+            raise ValueError("Player not found in the game")
+        for player in self.players:
+            if player.name == player_name:
+                player.score -= 10
+                break
+        self.history.append(
+            PenaltyRecord(
+                totals={player.name: player.score for player in self.players},
+                player=player_name,
+                kind="penalty",
+            )
         )
 
     def _maybe_set_winner(self) -> None:

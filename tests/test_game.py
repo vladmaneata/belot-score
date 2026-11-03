@@ -1,6 +1,14 @@
 import pytest
 
-from belot_score.game import Game, GameOverError, Hand, HandRecord, Player, SkipRecord
+from belot_score.game import (
+    Game,
+    GameOverError,
+    Hand,
+    HandRecord,
+    PenaltyRecord,
+    Player,
+    SkipRecord,
+)
 
 
 def test_no_tricks_subtracts_ten_from_total():
@@ -198,3 +206,30 @@ def test_skip_after_game_over_raises():
     game.winner = players[0]
     with pytest.raises(GameOverError):
         game.skip_hand()
+
+
+def test_penalty_records_penalty():
+    players = [Player("A", 20), Player("B", 15), Player("C", 30)]
+    game = Game(players)
+    game.penalize("B")
+    assert len(game.history) == 1
+    record = game.history[0]
+    assert record == PenaltyRecord(
+        totals={"A": 20, "B": 5, "C": 30}, player="B", kind="penalty"
+    )
+    assert game.dealer == "B"
+
+
+def test_penalty_after_game_over_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    game.winner = players[0]
+    with pytest.raises(GameOverError):
+        game.penalize("B")
+
+
+def test_penalty_for_nonexistent_player_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    with pytest.raises(ValueError):
+        game.penalize("C")
