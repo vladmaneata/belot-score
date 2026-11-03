@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from sqlalchemy import ForeignKey, create_engine, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
@@ -31,8 +32,10 @@ class HandRow(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
     position: Mapped[int] = mapped_column()
-    declarer: Mapped[str]
-    value: Mapped[int]
+    declarer: Mapped[str | None]
+    value: Mapped[int | None]
+    kind: Mapped[Literal["hand", "skip", "penalty"]]
+    penalized_player: Mapped[str | None]
 
 
 class HandPointRow(Base):

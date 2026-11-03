@@ -1,5 +1,3 @@
-from dataclasses import dataclass
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -7,9 +5,17 @@ from belot_score.db import GamePlayerRow, GameRow, HandPointRow, HandRow
 from belot_score.game import Game, Hand, Player
 
 
-@dataclass
 class GameNotFoundError(Exception):
     pass
+
+
+def _next_position(session: Session, game_id: int) -> int:
+    position = session.scalar(
+        select(func.count()).select_from(HandRow).where(HandRow.game_id == game_id)
+    )
+    if position is None:
+        position = 0
+    return position
 
 
 def create_game(session: Session, players: list[str]) -> int:
@@ -24,14 +30,30 @@ def create_game(session: Session, players: list[str]) -> int:
     return game_row.id
 
 
+def skip_hand(session: Session, game_id: int) -> None:
+    position = _next_position(session, game_id)
+    session.add(HandRow(game_id=game_id, kind="skip", position=position))
+
+
+def penalize(session: Session, game_id: int, penalized_player: str) -> None:
+    position = _next_position(session, game_id)
+    session.add(
+        HandRow(
+            game_id=game_id,
+            kind="penalty",
+            position=position,
+            penalized_player=penalized_player,
+        )
+    )
+
+
 def add_hand(session: Session, game_id: int, hand: Hand) -> None:
     hand_row = HandRow(
         game_id=game_id,
         declarer=hand.declarer,
         value=hand.value,
-        position=session.scalar(
-            select(func.count()).select_from(HandRow).where(HandRow.game_id == game_id)
-        ),
+        position=_next_position(session, game_id),
+        kind="hand",
     )
     session.add(hand_row)
     session.flush()
@@ -80,12 +102,24 @@ def load_game(session: Session, game_id: int) -> Game:
         others = {
             hp.player: hp.points for hp in point_rows if hp.player != row.declarer
         }
-        hand = Hand(
-            value=row.value,
-            declarer=row.declarer,
-            no_tricks=no_tricks,
-            others=others,
-        )
-        game.play_hand(hand)
-
+        if row.kind == "hand":
+            if row.value is None:
+                raise ValueError("Hand value cannot be None")
+            if row.declarer is None:
+                raise ValueError("Hand declarer cannot be None")
+            hand = Hand(
+                value=row.value,
+                declarer=row.declarer,
+                no_tricks=no_tricks,
+                others=others,
+            )
+            game.play_hand(hand)
+        elif row.kind == "skip":
+            game.skip_hand()
+        elif row.kind == "penalty":
+            if row.penalized_player is None:
+                raise ValueError("Penalized player cannot be None")
+            game.penalize(row.penalized_player)
+        else:
+            raise ValueError(f"Unknown hand kind: {row.kind}")
     return game
