@@ -1,14 +1,47 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
-from belot_score.api import app, games
+from belot_score.api import app
+from belot_score.db import Base, get_session
+
+test_engine = create_engine(
+    "sqlite://",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+
+
+def override_get_session():
+    from sqlalchemy.orm import Session
+
+    with Session(test_engine) as session:
+        yield session
+
+
+app.dependency_overrides[get_session] = override_get_session
 
 client = TestClient(app)
 
 
 @pytest.fixture(autouse=True)
-def clear_games():
-    games.clear()
+def use_test_database():
+    test_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(test_engine)
+
+    def override_get_session():
+        with Session(test_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_get_session
+    yield
+    app.dependency_overrides.clear()
 
 
 def test_create_game_returns_id():
