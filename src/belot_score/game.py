@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Literal
 
 from belot_score.hand import score_hand
 
@@ -13,6 +14,7 @@ class HandRecord:
     declarer: str
     declarer_bolted: bool
     totals: dict[str, int]
+    kind: Literal["hand"] = "hand"
 
 
 @dataclass
@@ -26,6 +28,12 @@ class Player:
         if self.bolts == 3:
             self.bolts = 0
             self.score -= 10
+
+
+@dataclass
+class SkipRecord:
+    totals: dict[str, int]
+    kind: Literal["skip"] = "skip"
 
 
 @dataclass
@@ -59,7 +67,7 @@ class Game:
     players: list[Player]
     target: int = 101
     winner: Player | None = None
-    history: list[HandRecord] = field(default_factory=list)
+    history: list[HandRecord | SkipRecord] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if len(self.players) not in (2, 3, 4):
@@ -97,6 +105,13 @@ class Game:
                 declarer_bolted=bolted,
                 totals={player.name: player.score for player in self.players},
             )
+        )
+
+    def skip_hand(self) -> None:
+        if self.winner is not None:
+            raise GameOverError("Cannot skip hand after the game has a winner")
+        self.history.append(
+            SkipRecord(totals={player.name: player.score for player in self.players})
         )
 
     def _maybe_set_winner(self) -> None:

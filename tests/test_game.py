@@ -1,4 +1,6 @@
-from belot_score.game import Game, Hand, HandRecord, Player
+import pytest
+
+from belot_score.game import Game, GameOverError, Hand, HandRecord, Player, SkipRecord
 
 
 def test_no_tricks_subtracts_ten_from_total():
@@ -177,3 +179,22 @@ def test_dealer_rotates_correctly_for_four_players():
     )
     game.play_hand(hand4)
     assert game.dealer == "A"
+
+
+def test_skip_hand_records_skip():
+    players = [Player("A", 20), Player("B", 15), Player("C", 30)]
+    game = Game(players)
+    game.skip_hand()
+    assert len(game.history) == 1
+    record = game.history[0]
+    assert record == SkipRecord(totals={"A": 20, "B": 15, "C": 30})
+    assert record.kind == "skip"
+    assert game.dealer == "B"
+
+
+def test_skip_after_game_over_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    game.winner = players[0]
+    with pytest.raises(GameOverError):
+        game.skip_hand()
