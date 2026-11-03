@@ -124,3 +124,56 @@ def test_history_records_notricks_insteadof_bolted():
     assert record == HandRecord(
         value=16, declarer="B", declarer_bolted=False, totals={"A": 30, "B": 5, "C": 36}
     )
+
+
+def test_dealer_rotates_correctly_for_two_players():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(value=10, declarer="A", no_tricks=set(), others={"B": 5})
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(value=10, declarer="B", no_tricks=set(), others={"A": 5})
+    game.play_hand(hand2)
+    assert game.dealer == "A"
+
+
+def test_dealer_rotates_correctly_for_three_players():
+    players = [Player("A"), Player("B"), Player("C")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 5})
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(value=16, declarer="B", no_tricks=set(), others={"A": 5, "C": 5})
+    game.play_hand(hand2)
+    assert game.dealer == "C"
+    hand3 = Hand(value=16, declarer="C", no_tricks=set(), others={"A": 5, "B": 5})
+    game.play_hand(hand3)
+    assert game.dealer == "A"
+
+
+def test_dealer_rotates_correctly_for_four_players():
+    players = [Player("A"), Player("B"), Player("C"), Player("D")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(
+        value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 5, "D": 5}
+    )
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(
+        value=16, declarer="B", no_tricks=set(), others={"A": 5, "C": 5, "D": 5}
+    )
+    game.play_hand(hand2)
+    assert game.dealer == "C"
+    hand3 = Hand(
+        value=16, declarer="C", no_tricks=set(), others={"A": 5, "B": 5, "D": 5}
+    )
+    game.play_hand(hand3)
+    assert game.dealer == "D"
+    hand4 = Hand(
+        value=16, declarer="D", no_tricks=set(), others={"A": 5, "B": 5, "C": 5}
+    )
+    game.play_hand(hand4)
+    assert game.dealer == "A"

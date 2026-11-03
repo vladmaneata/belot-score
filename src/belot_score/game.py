@@ -108,3 +108,8 @@ class Game:
             self.winner = winners[0]
         elif len(winners) > 1:
             self.target += 50
+
+    @property
+    def dealer(self) -> str:
+        dealer_index = (len(self.history)) % len(self.players)
+        return self.players[dealer_index].name
