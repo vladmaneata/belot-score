@@ -20,6 +20,15 @@ Bolts
 - Each player has a bolt counter.
 - On the 3rd bolt: -10 to total, counter resets to 0.
 
+Dealer, skips and penalties
+- The game records who deals first. The dealer moves to the next player
+  after every event: a played hand, a skip or a penalty.
+- Skip: the hand is not played; scores do not change; the next player deals.
+- Penalty: one player gets -10; the others get nothing; the next player deals.
+- Every event is one row in the score sheet. After each full cycle
+  (every player has dealt once), the sheet shows a thicker line.
+- The current dealer is shown on the screen.
+
 End of game
 - Target starts at 101.
 - After each hand:

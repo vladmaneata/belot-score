@@ -4,7 +4,14 @@ from sqlalchemy.orm import Session
 
 from belot_score.db import Base, GamePlayerRow, HandPointRow, HandRow
 from belot_score.game import Hand
-from belot_score.repository import GameNotFoundError, add_hand, create_game, load_game
+from belot_score.repository import (
+    GameNotFoundError,
+    add_hand,
+    create_game,
+    load_game,
+    penalize,
+    skip_hand,
+)
 
 
 @pytest.fixture
@@ -71,3 +78,37 @@ def test_load_game_returns_correct_game(session):
 def test_load_game_raises_game_not_found_error(session):
     with pytest.raises(GameNotFoundError):
         load_game(session, 999)
+
+
+def test_load_game_with_no_hands(session):
+    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game = load_game(session, game_id)
+    assert [player.name for player in game.players] == ["Ion", "Ana", "Vlad"]
+    assert len(game.history) == 0
+    assert all(player.score == 0 for player in game.players)
+    assert all(player.bolts == 0 for player in game.players)
+
+
+def test_load_game_with_skipped_hand(session):
+    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    hand = Hand(
+        declarer="Ion", value=16, no_tricks={"Ana"}, others={"Ana": 0, "Vlad": 5}
+    )
+    add_hand(session, game_id, hand)
+    skip_hand(session, game_id)
+    session.commit()
+    game = load_game(session, game_id)
+    assert len(game.history) == 2
+    assert game.history[1].kind == "skip"
+
+
+def test_load_game_with_penalty(session):
+    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    hand = Hand(declarer="Ion", value=16, no_tricks=set(), others={"Ana": 4, "Vlad": 5})
+    add_hand(session, game_id, hand)
+    penalize(session, game_id, "Vlad")
+    session.commit()
+    game = load_game(session, game_id)
+    assert len(game.history) == 2
+    assert game.history[1].kind == "penalty"
+    assert game.players[2].score == -5

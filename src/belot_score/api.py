@@ -1,14 +1,22 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from belot_score.config import settings
 from belot_score.db import create_tables, get_session
 from belot_score.game import Game, GameOverError, Hand, Player
-from belot_score.repository import GameNotFoundError, add_hand, create_game, load_game
+from belot_score.repository import (
+    GameNotFoundError,
+    add_hand,
+    create_game,
+    load_game,
+    penalize,
+    skip_hand,
+)
 
 app = FastAPI()
 create_tables()
@@ -33,6 +41,27 @@ class HandRequest(BaseModel):
     others: dict[str, int]
 
 
+class PenalizeRequest(BaseModel):
+    penalized_player: str
+
+
+@app.exception_handler(ValueError)
+def handle_some_error(request: Request, error: ValueError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
+@app.exception_handler(GameOverError)
+def handle_game_over_error(request: Request, error: GameOverError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": "Game is already over"})
+
+
+@app.exception_handler(GameNotFoundError)
+def handle_game_not_found_error(
+    request: Request, error: GameNotFoundError
+) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "Game not found"})
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -40,10 +69,7 @@ def health() -> dict[str, str]:
 
 @app.post("/games", status_code=201)
 def start_game(request: CreateGameRequest, session: SessionDep) -> dict[str, int]:
-    try:
-        game = Game(players=[Player(name.strip()) for name in request.players])
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
+    game = Game(players=[Player(name.strip()) for name in request.players])
     players = [player.name for player in game.players]
     game_id = create_game(session, players)
     session.commit()
@@ -52,10 +78,7 @@ def start_game(request: CreateGameRequest, session: SessionDep) -> dict[str, int
 
 @app.get("/games/{game_id}")
 def get_game(game_id: int, session: SessionDep) -> Game:
-    try:
-        return load_game(session, game_id)
-    except GameNotFoundError:
-        raise HTTPException(status_code=404, detail="Game not found")
+    return load_game(session, game_id)
 
 
 @app.post("/games/{game_id}/hands")
@@ -64,22 +87,34 @@ def play_hand(
     request: HandRequest,
     session: SessionDep,
 ) -> Game:
-    try:
-        game = load_game(session, game_id)
-    except GameNotFoundError:
-        raise HTTPException(status_code=404, detail="Game not found")
-    try:
-        hand = Hand(
-            value=request.value,
-            declarer=request.declarer,
-            no_tricks=set(request.no_tricks),
-            others=request.others,
-        )
-        game.play_hand(hand)
-        add_hand(session, game_id, hand)
-        session.commit()
-    except GameOverError:
-        raise HTTPException(status_code=409, detail="Game is already over")
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error))
+    game = load_game(session, game_id)
+    hand = Hand(
+        value=request.value,
+        declarer=request.declarer,
+        no_tricks=set(request.no_tricks),
+        others=request.others,
+    )
+    game.play_hand(hand)
+    add_hand(session, game_id, hand)
+    session.commit()
+    return game
+
+
+@app.post("/games/{game_id}/skip")
+def handle_skip(game_id: int, session: SessionDep) -> Game:
+    game = load_game(session, game_id)
+    game.skip_hand()
+    skip_hand(session, game_id)
+    session.commit()
+    return game
+
+
+@app.post("/games/{game_id}/penalize")
+def handle_penalize(
+    game_id: int, request: PenalizeRequest, session: SessionDep
+) -> Game:
+    game = load_game(session, game_id)
+    game.penalize(request.penalized_player)
+    penalize(session, game_id, request.penalized_player)
+    session.commit()
     return game

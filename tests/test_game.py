@@ -1,4 +1,14 @@
-from belot_score.game import Game, Hand, HandRecord, Player
+import pytest
+
+from belot_score.game import (
+    Game,
+    GameOverError,
+    Hand,
+    HandRecord,
+    PenaltyRecord,
+    Player,
+    SkipRecord,
+)
 
 
 def test_no_tricks_subtracts_ten_from_total():
@@ -124,3 +134,102 @@ def test_history_records_notricks_insteadof_bolted():
     assert record == HandRecord(
         value=16, declarer="B", declarer_bolted=False, totals={"A": 30, "B": 5, "C": 36}
     )
+
+
+def test_dealer_rotates_correctly_for_two_players():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(value=10, declarer="A", no_tricks=set(), others={"B": 5})
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(value=10, declarer="B", no_tricks=set(), others={"A": 5})
+    game.play_hand(hand2)
+    assert game.dealer == "A"
+
+
+def test_dealer_rotates_correctly_for_three_players():
+    players = [Player("A"), Player("B"), Player("C")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 5})
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(value=16, declarer="B", no_tricks=set(), others={"A": 5, "C": 5})
+    game.play_hand(hand2)
+    assert game.dealer == "C"
+    hand3 = Hand(value=16, declarer="C", no_tricks=set(), others={"A": 5, "B": 5})
+    game.play_hand(hand3)
+    assert game.dealer == "A"
+
+
+def test_dealer_rotates_correctly_for_four_players():
+    players = [Player("A"), Player("B"), Player("C"), Player("D")]
+    game = Game(players)
+    assert game.dealer == "A"
+    hand1 = Hand(
+        value=16, declarer="A", no_tricks=set(), others={"B": 5, "C": 5, "D": 5}
+    )
+    game.play_hand(hand1)
+    assert game.dealer == "B"
+    hand2 = Hand(
+        value=16, declarer="B", no_tricks=set(), others={"A": 5, "C": 5, "D": 5}
+    )
+    game.play_hand(hand2)
+    assert game.dealer == "C"
+    hand3 = Hand(
+        value=16, declarer="C", no_tricks=set(), others={"A": 5, "B": 5, "D": 5}
+    )
+    game.play_hand(hand3)
+    assert game.dealer == "D"
+    hand4 = Hand(
+        value=16, declarer="D", no_tricks=set(), others={"A": 5, "B": 5, "C": 5}
+    )
+    game.play_hand(hand4)
+    assert game.dealer == "A"
+
+
+def test_skip_hand_records_skip():
+    players = [Player("A", 20), Player("B", 15), Player("C", 30)]
+    game = Game(players)
+    game.skip_hand()
+    assert len(game.history) == 1
+    record = game.history[0]
+    assert record == SkipRecord(totals={"A": 20, "B": 15, "C": 30})
+    assert record.kind == "skip"
+    assert game.dealer == "B"
+
+
+def test_skip_after_game_over_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    game.winner = players[0]
+    with pytest.raises(GameOverError):
+        game.skip_hand()
+
+
+def test_penalty_records_penalty():
+    players = [Player("A", 20), Player("B", 15), Player("C", 30)]
+    game = Game(players)
+    game.penalize("B")
+    assert len(game.history) == 1
+    record = game.history[0]
+    assert record == PenaltyRecord(
+        totals={"A": 20, "B": 5, "C": 30}, player="B", kind="penalty"
+    )
+    assert game.dealer == "B"
+
+
+def test_penalty_after_game_over_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    game.winner = players[0]
+    with pytest.raises(GameOverError):
+        game.penalize("B")
+
+
+def test_penalty_for_nonexistent_player_raises():
+    players = [Player("A"), Player("B")]
+    game = Game(players)
+    with pytest.raises(ValueError):
+        game.penalize("C")
