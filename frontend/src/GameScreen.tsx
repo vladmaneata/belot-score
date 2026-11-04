@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
-import { postHand, fetchGame, skipHand, penalize } from "./api";
+import { postHand, fetchGame, skipHand, penalize, undoLastHand } from "./api";
 import type { FormEvent } from "react";
 import { drowHand } from "./historyRows";
 import type { Game } from "./types";
@@ -73,6 +73,16 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   }
   async function handlePenalize(player: string) {
     const response = await penalize(gameId, player);
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.detail);
+    } else {
+      setError(null);
+      setGame(data);
+    }
+  }
+  async function handleUndo() {
+    const response = await undoLastHand(gameId);
     const data = await response.json();
     if (!response.ok) {
       setError(data.detail);
@@ -321,6 +331,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
             <button
               className="button button-secondary undo-hand-button"
               type="button"
+              onClick={handleUndo}
             >
               Undo last hand
             </button>

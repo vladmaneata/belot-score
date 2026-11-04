@@ -123,3 +123,16 @@ def load_game(session: Session, game_id: int) -> Game:
         else:
             raise ValueError(f"Unknown hand kind: {row.kind}")
     return game
+
+
+def undo_last_hand(session: Session, game_id: int) -> None:
+    if session.get(GameRow, game_id) is None:
+        raise GameNotFoundError()
+    hand_row = session.scalars(
+        select(HandRow)
+        .where(HandRow.game_id == game_id)
+        .order_by(HandRow.position.desc())
+    ).first()
+    if hand_row is None:
+        raise ValueError("No hands to undo")
+    session.delete(hand_row)

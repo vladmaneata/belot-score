@@ -16,6 +16,7 @@ from belot_score.repository import (
     load_game,
     penalize,
     skip_hand,
+    undo_last_hand,
 )
 
 app = FastAPI()
@@ -118,3 +119,10 @@ def handle_penalize(
     penalize(session, game_id, request.penalized_player)
     session.commit()
     return game
+
+
+@app.post("/games/{game_id}/undo")
+def handle_undo(game_id: int, session: SessionDep) -> Game:
+    undo_last_hand(session, game_id)
+    session.commit()
+    return load_game(session, game_id)

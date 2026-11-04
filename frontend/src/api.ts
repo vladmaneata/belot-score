@@ -52,3 +52,12 @@ export function penalize(gameId: number, player: string) {
     body: JSON.stringify({ penalized_player: player }),
   });
 }
+
+export function undoLastHand(gameId: number) {
+  return fetch(`${API_URL}/games/${gameId}/undo`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}

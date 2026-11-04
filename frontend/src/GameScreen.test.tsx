@@ -8,7 +8,7 @@ afterEach(() => {
 
 import GameScreen from "./GameScreen";
 import { drowHand } from "./historyRows";
-import { fetchGame, penalize, postHand } from "./api";
+import { fetchGame, penalize, postHand, undoLastHand } from "./api";
 
 vi.mock("./api");
 
@@ -68,14 +68,76 @@ it("shows the current Dealer and a non-submitting Undo last hand button", async 
   expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
   const undoButton = screen.getByRole("button", { name: "Undo last hand" });
   expect(undoButton.getAttribute("type")).toBe("button");
-  const user = userEvent.setup();
-  await user.type(screen.getByRole("spinbutton", { name: "Ion score" }), "7");
-  await user.click(undoButton);
-  expect(screen.getByRole("spinbutton", { name: "Ion score" })).toHaveProperty(
-    "value",
-    "7",
+});
+
+it("undoes the last hand and refreshes the history, scores, bolts, and Dealer", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        ...game,
+        players: [
+          { name: "Ion", score: 11, bolts: 0 },
+          { name: "Ana", score: 5, bolts: 0 },
+          { name: "Vlad", score: 0, bolts: 1 },
+        ],
+        history: [
+          {
+            kind: "hand",
+            value: 16,
+            declarer: "Vlad",
+            declarer_bolted: true,
+            totals: { Ion: 11, Ana: 5, Vlad: 0 },
+          },
+        ],
+      }),
+    ),
   );
-  expect(screen.queryByText("No declarer found")).toBeNull();
+  vi.mocked(undoLastHand).mockResolvedValue(new Response(JSON.stringify(game)));
+  const user = userEvent.setup();
+  render(<GameScreen gameId={42} onNewGame={() => {}} />);
+
+  await screen.findByText("BT", { selector: "strong" });
+  expect(screen.getByText("Dealer:").textContent).toBe("Dealer: Ana");
+  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+
+  expect(undoLastHand).toHaveBeenCalledWith(42);
+  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
+  expect(screen.queryByText("BT", { selector: "strong" })).toBeNull();
+  expect(screen.queryByText("11", { selector: "td" })).toBeNull();
+  expect(screen.getAllByText("BT: 0")).toHaveLength(3);
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+});
+
+it("shows an undo error without discarding history and clears it after a successful retry", async () => {
+  const gameWithSkip = {
+    ...game,
+    history: [{ kind: "skip", totals: { Ion: 0, Ana: 0, Vlad: 0 } }],
+  };
+  vi.mocked(fetchGame).mockResolvedValue(
+    new Response(JSON.stringify(gameWithSkip)),
+  );
+  vi.mocked(undoLastHand)
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "No hands to undo" }), {
+        status: 422,
+      }),
+    )
+    .mockResolvedValueOnce(new Response(JSON.stringify(game)));
+  const user = userEvent.setup();
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+  await screen.findByText("SKIP");
+
+  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+
+  expect(await screen.findByText("No hands to undo")).toBeTruthy();
+  expect(screen.getByText("SKIP")).toBeTruthy();
+  expect(screen.getByText("Dealer:").textContent).toBe("Dealer: Ana");
+
+  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+
+  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
+  expect(screen.queryByText("No hands to undo")).toBeNull();
+  expect(screen.queryByText("SKIP")).toBeNull();
 });
 
 it("places the Dealer below the inputs and before the actions with a long history", async () => {
