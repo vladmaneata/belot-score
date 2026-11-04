@@ -224,3 +224,6 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+.score-sheet tbody tr.cycle-end td {
+  border-bottom: 2px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+}

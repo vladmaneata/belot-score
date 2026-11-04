@@ -1,30 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
-import { postHand, fetchGame } from "./api";
+import { postHand, fetchGame, skipHand, penalize } from "./api";
 import type { FormEvent } from "react";
-
+import { drowHand } from "./historyRows";
+import type { Game } from "./types";
 type GameScreenProps = {
   gameId: number;
   onNewGame: () => void;
-};
-type Player = {
-  name: string;
-  score: number;
-  bolts: number;
-};
-
-type Game = {
-  players: Player[];
-  target: number;
-  history: HandRecord[];
-  winner: Player | null;
-};
-
-type HandRecord = {
-  value: number;
-  declarer: string;
-  declarer_bolted: boolean;
-  totals: Record<string, number>;
 };
 
 function GameScreen({ gameId, onNewGame }: GameScreenProps) {
@@ -79,6 +61,26 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
       setPoints({ ...points, [name]: "0" });
     }
   }
+  async function handleSkip() {
+    const response = await skipHand(gameId);
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.detail);
+    } else {
+      setError(null);
+      setGame(data);
+    }
+  }
+  async function handlePenalize(player: string) {
+    const response = await penalize(gameId, player);
+    const data = await response.json();
+    if (!response.ok) {
+      setError(data.detail);
+    } else {
+      setError(null);
+      setGame(data);
+    }
+  }
   function answerYes() {
     if (askingPlayer) {
       sendHand(askingPlayer, noTricks);
@@ -90,6 +92,15 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
       sendHand(askingPlayer, [...noTricks, askingPlayer]);
       setAskingPlayer(null);
     }
+  }
+  function isCycleEnd(index: number, playerCount: number) {
+    if (playerCount === 2) {
+      playerCount = 4;
+    }
+    if ((index + 1) % playerCount === 0) {
+      return true;
+    }
+    return false;
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,6 +147,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   }
   const names = game.players.map((player) => player.name);
   const declarer = findDeclarer(names, points);
+  const dealer = names[game.history.length % names.length];
   const declarerScore = declarer
     ? declarerPoints(value, points, declarer)
     : null;
@@ -146,6 +158,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           <p className="eyebrow">Current game</p>
           <h1>Game {gameId}</h1>
         </div>
+        <p className="dealer-label">Dealer: {dealer}</p>
       </header>
       <form onSubmit={handleSubmit}>
         <div className="score-sheet-wrap">
@@ -164,24 +177,9 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
               </tr>
             </thead>
             <tbody>
-              {game.history.map((hand, index) => (
-                <tr key={index}>
-                  {names.map((name) => (
-                    <td key={name}>
-                      {hand.declarer === name ? (
-                        <strong>
-                          {hand.declarer_bolted ? "BT" : hand.totals[name]}
-                        </strong>
-                      ) : (
-                        hand.totals[name]
-                      )}
-                    </td>
-                  ))}
-                  <td className="hand-value">
-                    <strong>{hand.value}</strong>
-                  </td>
-                </tr>
-              ))}
+              {game.history.map((hand, index) =>
+                drowHand(hand, index, names, isCycleEnd(index, names.length)),
+              )}
               {game.winner ? (
                 <>
                   <tr>
@@ -241,18 +239,46 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                               : ""
                           }
                         />
-                        <button
-                          className="button no-tricks-button"
-                          type="button"
-                          aria-label={
-                            noTricks.includes(player.name)
-                              ? `Undo No Tricks for ${player.name}`
-                              : `Mark ${player.name} as No Tricks`
-                          }
-                          onClick={() => toggleNoTrick(player.name)}
-                        >
-                          {noTricks.includes(player.name) ? "Undo" : "-10"}
-                        </button>
+                        <div className="player-controls">
+                          <button
+                            className="button no-tricks-button"
+                            type="button"
+                            aria-pressed={noTricks.includes(player.name)}
+                            aria-label={
+                              noTricks.includes(player.name)
+                                ? `Undo No Tricks for ${player.name}`
+                                : `Mark ${player.name} as No Tricks`
+                            }
+                            onClick={() => toggleNoTrick(player.name)}
+                          >
+                            -10
+                          </button>
+                          <button
+                            className="button penalty-button"
+                            type="button"
+                            aria-label="Penalty"
+                            title="Penalty"
+                            onClick={() => handlePenalize(player.name)}
+                          >
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <rect
+                                x="5"
+                                y="3"
+                                width="14"
+                                height="18"
+                                rx="2"
+                                transform="rotate(12 12 12)"
+                              />
+                            </svg>
+                          </button>
+                        </div>
                       </div>
                     </td>
                   ))}
@@ -273,9 +299,28 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           </table>
         </div>
         {!game.winner && (
-          <button className="button button-primary submit-button" type="submit">
-            Submit hand
-          </button>
+          <div className="game-actions">
+            <button
+              className="button button-primary submit-button"
+              type="submit"
+            >
+              Submit hand
+            </button>
+            <button
+              className="button button-secondary skip-button"
+              type="button"
+              aria-label="Skip hand"
+              onClick={handleSkip}
+            >
+              Skip
+            </button>
+            <button
+              className="button button-secondary undo-hand-button"
+              type="button"
+            >
+              Undo last hand
+            </button>
+          </div>
         )}
       </form>
       {askingPlayer !== null && (

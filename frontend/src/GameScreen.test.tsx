@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi, afterEach } from "vitest";
 afterEach(() => {
@@ -7,7 +7,8 @@ afterEach(() => {
 });
 
 import GameScreen from "./GameScreen";
-import { fetchGame, postHand } from "./api";
+import { drowHand } from "./historyRows";
+import { fetchGame, penalize, postHand } from "./api";
 
 vi.mock("./api");
 
@@ -22,6 +23,63 @@ const game = {
   history: [],
 };
 
+it("colors bolted and penalized scores red and successful declarer scores green", () => {
+  const names = ["Ion", "Ana", "Vlad"];
+  const hand = {
+    kind: "hand" as const,
+    value: 16,
+    declarer: "Ion",
+    declarer_bolted: false,
+    totals: { Ion: 16, Ana: 0, Vlad: 0 },
+  };
+  render(
+    <table>
+      <tbody>
+        {drowHand(hand, 0, names)}
+        {drowHand({ ...hand, declarer_bolted: true }, 1, names)}
+        {drowHand(
+          {
+            kind: "penalty",
+            player: "Ana",
+            totals: { Ion: 16, Ana: -10, Vlad: 0 },
+          },
+          2,
+          names,
+        )}
+      </tbody>
+    </table>,
+  );
+
+  expect(screen.getAllByText("16", { selector: "strong" })[0].className).toBe(
+    "score-success",
+  );
+  expect(screen.getByText("BT").className).toBe("score-danger");
+  const penaltyRow = screen.getAllByRole("row")[2];
+  const penalizedPlayerCell = within(penaltyRow).getAllByRole("cell")[1];
+  expect(within(penalizedPlayerCell).getByText("-10").className).toBe(
+    "score-danger",
+  );
+});
+
+it("shows the current Dealer and a non-submitting Undo last hand button", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+
+  expect((await screen.findByText("Dealer: Ion")).textContent).toBe(
+    "Dealer: Ion",
+  );
+  const undoButton = screen.getByRole("button", { name: "Undo last hand" });
+  expect(undoButton.getAttribute("type")).toBe("button");
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("spinbutton", { name: "Ion score" }), "7");
+  await user.click(undoButton);
+  expect(screen.getByRole("spinbutton", { name: "Ion score" })).toHaveProperty(
+    "value",
+    "7",
+  );
+  expect(screen.queryByText("No declarer found")).toBeNull();
+});
+
 it("shows the players of the loaded game", async () => {
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
 
@@ -31,6 +89,100 @@ it("shows the players of the loaded game", async () => {
   expect(await screen.findByText("Ana")).toBeTruthy();
   expect(await screen.findByText("Vlad")).toBeTruthy();
 });
+
+it("keeps compact skip and no-tricks controls beside their related inputs", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
+
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+
+  const ionScore = await screen.findByRole("spinbutton", { name: "Ion score" });
+  const playerEntry = ionScore.parentElement;
+  expect(playerEntry?.classList.contains("player-entry")).toBe(true);
+  const playerControls = playerEntry?.querySelector(".player-controls");
+  expect(playerControls?.classList.contains("player-controls")).toBe(true);
+  const noTricksButton = screen.getByRole("button", {
+    name: "Mark Ion as No Tricks",
+  });
+  expect(noTricksButton.textContent).toBe("-10");
+  expect(noTricksButton.parentElement).toBe(playerControls);
+  const penaltyButton = playerControls?.querySelector(".penalty-button");
+  expect(penaltyButton?.textContent?.trim()).toBe("");
+  expect(penaltyButton?.getAttribute("aria-label")).toBe("Penalty");
+  expect(penaltyButton?.getAttribute("title")).toBe("Penalty");
+  expect(penaltyButton?.querySelector("svg rect")).not.toBeNull();
+  expect(penaltyButton?.getAttribute("type")).toBe("button");
+  expect(penaltyButton?.parentElement).toBe(playerControls);
+
+  const submitButton = screen.getByRole("button", { name: "Submit hand" });
+  const gameActions = submitButton.parentElement;
+  expect(gameActions?.classList.contains("game-actions")).toBe(true);
+  expect(screen.getByRole("button", { name: "Skip hand" }).parentElement).toBe(
+    gameActions,
+  );
+});
+
+it("toggles the -10 No Tricks score on and off", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
+  const user = userEvent.setup();
+
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+
+  const scoreInput = await screen.findByRole("spinbutton", {
+    name: "Ion score",
+  });
+  const noTricksButton = screen.getByRole("button", {
+    name: "Mark Ion as No Tricks",
+  });
+
+  await user.click(noTricksButton);
+
+  expect(scoreInput).toHaveProperty("value", "-10");
+  expect(scoreInput).toHaveProperty("disabled", true);
+  const undoButton = screen.getByRole("button", {
+    name: "Undo No Tricks for Ion",
+  });
+  expect(undoButton.getAttribute("aria-pressed")).toBe("true");
+
+  await user.click(undoButton);
+
+  expect(scoreInput).toHaveProperty("value", "");
+  expect(scoreInput).toHaveProperty("disabled", false);
+  const markNoTricksButton = screen.getByRole("button", {
+    name: "Mark Ion as No Tricks",
+  });
+  expect(markNoTricksButton.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("sends a penalty for the selected player and shows the updated history", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
+  vi.mocked(penalize).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        ...game,
+        history: [
+          {
+            kind: "penalty",
+            player: "Ion",
+            totals: { Ion: -10, Ana: 0, Vlad: 0 },
+          },
+        ],
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+  await screen.findByRole("spinbutton", { name: "Ion score" });
+
+  await user.click(screen.getAllByRole("button", { name: "Penalty" })[0]);
+
+  expect(penalize).toHaveBeenCalledWith(1, "Ion");
+  const penaltyRow = await screen.findByRole("row", { name: "-10 0 0 -10" });
+  const cells = within(penaltyRow).getAllByRole("cell");
+  expect(within(cells[0]).getByText("-10").className).toBe("score-danger");
+  expect(within(cells[3]).getByText("-10")).toBeTruthy();
+});
+
 it("sends a hand and shows the new scores", async () => {
   // 1. what the fake server answers
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
@@ -76,5 +228,5 @@ it("sends a hand and shows the new scores", async () => {
   });
   expect(await screen.findByText("11")).toBeTruthy();
   expect(await screen.findByText("5")).toBeTruthy();
-  expect(await screen.findByText("BT")).toBeTruthy();
+  expect(await screen.findByText("BT: 1")).toBeTruthy();
 });

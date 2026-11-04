@@ -33,3 +33,22 @@ export function postHand(
 export function fetchGame(gameId: number) {
   return fetch(`${API_URL}/games/${gameId}`);
 }
+
+export function skipHand(gameId: number) {
+  return fetch(`${API_URL}/games/${gameId}/skip`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+export function penalize(gameId: number, player: string) {
+  return fetch(`${API_URL}/games/${gameId}/penalize`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ penalized_player: player }),
+  });
+}
