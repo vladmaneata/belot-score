@@ -346,14 +346,13 @@
 }
 
 .dealer-label {
-  margin: 0;
-  min-width: 100px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 12px;
-  background: var(--surface-muted);
+  margin: 8px 4px 0;
   color: var(--ink-muted);
   font-size: 0.8125rem;
+}
+
+.dealer-label strong {
+  color: var(--ink);
   font-weight: 600;
 }
 

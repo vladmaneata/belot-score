@@ -158,7 +158,6 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           <p className="eyebrow">Current game</p>
           <h1>Game {gameId}</h1>
         </div>
-        <p className="dealer-label">Dealer: {dealer}</p>
       </header>
       <form onSubmit={handleSubmit}>
         <div className="score-sheet-wrap">
@@ -298,6 +297,11 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
             </tbody>
           </table>
         </div>
+        {!game.winner && (
+          <p className="dealer-label">
+            Dealer: <strong>{dealer}</strong>
+          </p>
+        )}
         {!game.winner && (
           <div className="game-actions">
             <button

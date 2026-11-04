@@ -65,9 +65,7 @@ it("shows the current Dealer and a non-submitting Undo last hand button", async 
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
-  expect((await screen.findByText("Dealer: Ion")).textContent).toBe(
-    "Dealer: Ion",
-  );
+  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
   const undoButton = screen.getByRole("button", { name: "Undo last hand" });
   expect(undoButton.getAttribute("type")).toBe("button");
   const user = userEvent.setup();
@@ -80,12 +78,36 @@ it("shows the current Dealer and a non-submitting Undo last hand button", async 
   expect(screen.queryByText("No declarer found")).toBeNull();
 });
 
+it("places the Dealer below the inputs and before the actions with a long history", async () => {
+  const history = Array.from({ length: 31 }, () => ({
+    kind: "skip",
+    totals: { Ion: 0, Ana: 0, Vlad: 0 },
+  }));
+  vi.mocked(fetchGame).mockResolvedValue(
+    new Response(JSON.stringify({ ...game, history })),
+  );
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+
+  const dealer = await screen.findByText("Dealer:");
+  expect(dealer.textContent).toBe("Dealer: Ana");
+  expect(dealer.closest("table")).toBeNull();
+  const scoreSheet = dealer.previousElementSibling;
+  expect(scoreSheet?.className).toBe("score-sheet-wrap");
+  expect(scoreSheet?.querySelector("tbody tr:last-child")?.className).toBe(
+    "entry-row",
+  );
+  expect(dealer.nextElementSibling?.className).toBe("game-actions");
+  expect(screen.getAllByText("Dealer:")).toHaveLength(1);
+});
+
 it("shows the players of the loaded game", async () => {
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
 
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
-  expect(await screen.findByText("Ion")).toBeTruthy();
+  expect(
+    await screen.findByText("Ion", { selector: ".player-name" }),
+  ).toBeTruthy();
   expect(await screen.findByText("Ana")).toBeTruthy();
   expect(await screen.findByText("Vlad")).toBeTruthy();
 });
@@ -210,7 +232,7 @@ it("sends a hand and shows the new scores", async () => {
   // 2. draw the screen and wait until the game is loaded
   const user = userEvent.setup();
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
-  await screen.findByText("Ion");
+  await screen.findByRole("spinbutton", { name: "Ion score" });
 
   // 3. fill in the hand, like a player would
   const ionInput = screen.getByRole("spinbutton", { name: "Ion score" });
