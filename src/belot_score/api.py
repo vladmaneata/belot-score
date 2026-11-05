@@ -13,6 +13,7 @@ from belot_score.repository import (
     GameNotFoundError,
     add_hand,
     create_game,
+    create_party,
     load_game,
     penalize,
     skip_hand,
@@ -68,11 +69,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/games", status_code=201)
-def start_game(request: CreateGameRequest, session: SessionDep) -> dict[str, int]:
+@app.post("/parties", status_code=201)
+def start_party(request: CreateGameRequest, session: SessionDep) -> dict[str, int]:
     game = Game(players=[Player(name.strip()) for name in request.players])
     players = [player.name for player in game.players]
-    game_id = create_game(session, players)
+    party_id = create_party(session, players)
+    game_id = create_game(session, party_id)
+    session.commit()
+    return {"party_id": party_id, "game_id": game_id}
+
+
+@app.post("/games", status_code=201)
+def start_game(party_id: int, session: SessionDep) -> dict[str, int]:
+    game_id = create_game(session, party_id)
     session.commit()
     return {"game_id": game_id}
 

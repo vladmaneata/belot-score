@@ -11,10 +11,26 @@ class Base(DeclarativeBase):
     pass
 
 
+class PartyRow(Base):
+    __tablename__ = "parties"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class PartyPlayerRow(Base):
+    __tablename__ = "party_players"
+
+    party_id: Mapped[int] = mapped_column(ForeignKey("parties.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+
+
 class GameRow(Base):
     __tablename__ = "games"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    party_id: Mapped[int] = mapped_column(ForeignKey("parties.id"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
