@@ -276,3 +276,72 @@ def test_skip_hand_after_winner_returns_409():
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Game is already over"
+
+
+def test_get_parties_returns_all_parties():
+    client.post("/parties", json={"players": ["A", "B", "C"]})
+    client.post("/parties", json={"players": ["D", "E", "F"]})
+    response = client.get("/parties/")
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 2
+    assert "party_id" in data[0]
+    assert "party_id" in data[1]
+
+
+def test_get_party_route_returns_party_games():
+    create_response = client.post("/parties", json={"players": ["A", "B", "C"]})
+    party_id = create_response.json()["party_id"]
+    game_id = create_response.json()["game_id"]
+
+    response = client.get(f"/parties/{party_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["party_id"] == party_id
+    assert data["players"] == ["A", "B", "C"]
+    assert data["games"] == [{"game_id": game_id, "winner": None}]
+
+
+def test_start_game_for_party_returns_game_id():
+    response = client.post("/parties", json={"players": ["A", "B", "C"]})
+    party_id = response.json()["party_id"]
+    response = client.post(f"/parties/{party_id}/games")
+    assert response.status_code == 201
+    data = response.json()
+    assert "game_id" in data
+    assert isinstance(data["game_id"], int)
+    game_id = data["game_id"]
+    response = client.get(f"/games/{game_id}")
+    assert response.status_code == 200
+    game_data = response.json()
+    assert "players" in game_data
+    assert len(game_data["players"]) == 3
+    assert [player["name"] for player in game_data["players"]] == ["A", "B", "C"]
+
+
+def test_start_game_for_nonexistent_party_returns_404():
+    response = client.post("/parties/99999/games")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Party not found"
+
+
+def test_get_nonexistent_party_returns_404():
+    response = client.get("/parties/99999")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Party not found"
+
+
+def test_start_game_for_party_adds_second_game():
+    create_response = client.post("/parties", json={"players": ["A", "B", "C"]})
+    party_id = create_response.json()["party_id"]
+    first_game_id = create_response.json()["game_id"]
+
+    response = client.post(f"/parties/{party_id}/games")
+    assert response.status_code == 201
+    second_game_id = response.json()["game_id"]
+
+    data = client.get(f"/parties/{party_id}").json()
+    assert data["games"] == [
+        {"game_id": first_game_id, "winner": None},
+        {"game_id": second_game_id, "winner": None},
+    ]

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
@@ -11,9 +12,13 @@ from belot_score.db import create_tables, get_session
 from belot_score.game import Game, GameOverError, Hand, Player
 from belot_score.repository import (
     GameNotFoundError,
+    PartyNotFoundError,
+    PartySummary,
     add_hand,
     create_game,
     create_party,
+    get_parties,
+    get_party,
     load_game,
     penalize,
     skip_hand,
@@ -47,6 +52,19 @@ class PenalizeRequest(BaseModel):
     penalized_player: str
 
 
+@dataclass
+class GameDetail:
+    game_id: int
+    winner: str | None
+
+
+@dataclass
+class PartyGames:
+    party_id: int
+    games: list[GameDetail]
+    players: list[str]
+
+
 @app.exception_handler(ValueError)
 def handle_some_error(request: Request, error: ValueError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
@@ -62,6 +80,13 @@ def handle_game_not_found_error(
     request: Request, error: GameNotFoundError
 ) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": "Game not found"})
+
+
+@app.exception_handler(PartyNotFoundError)
+def handle_party_not_found_error(
+    request: Request, error: PartyNotFoundError
+) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "Party not found"})
 
 
 @app.get("/health")
@@ -81,6 +106,35 @@ def start_party(request: CreateGameRequest, session: SessionDep) -> dict[str, in
 
 @app.post("/games", status_code=201)
 def start_game(party_id: int, session: SessionDep) -> dict[str, int]:
+    game_id = create_game(session, party_id)
+    session.commit()
+    return {"game_id": game_id}
+
+
+@app.get("/parties/")
+def list_parties(session: SessionDep) -> list[PartySummary]:
+    return get_parties(session=session)
+
+
+@app.get("/parties/{party_id}")
+def get_party_route(party_id: int, session: SessionDep) -> PartyGames:
+    party_detail = get_party(session, party_id)
+    games = []
+    for game_id in party_detail.game_ids:
+        game = load_game(session, game_id)
+        games.append(
+            GameDetail(
+                game_id=game_id,
+                winner=(game.winner.name if game.winner is not None else None),
+            )
+        )
+    return PartyGames(
+        party_id=party_detail.party_id, games=games, players=party_detail.players
+    )
+
+
+@app.post("/parties/{party_id}/games", status_code=201)
+def start_game_for_party(party_id: int, session: SessionDep) -> dict[str, int]:
     game_id = create_game(session, party_id)
     session.commit()
     return {"game_id": game_id}
