@@ -23,6 +23,49 @@ const game = {
   history: [],
 };
 
+it("announces loading in the app layout until the game is ready", async () => {
+  let resolveResponse!: (response: Response) => void;
+  vi.mocked(fetchGame).mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      resolveResponse = resolve;
+    }),
+  );
+  render(<GameScreen gameId={1} onNewGame={() => {}} />);
+
+  const status = screen.getByRole("status");
+  expect(status.textContent).toContain("Loading game");
+  expect(screen.getByRole("main").contains(status)).toBe(true);
+  expect(screen.getByRole("heading", { name: "Belot score" })).toBeTruthy();
+
+  resolveResponse(new Response(JSON.stringify(game)));
+
+  expect(
+    await screen.findByText("Ion", { selector: ".player-name" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("shows a load error in the app layout and offers a new game", async () => {
+  vi.mocked(fetchGame).mockResolvedValueOnce(
+    new Response(JSON.stringify({ detail: "Game not found" }), { status: 404 }),
+  );
+  const onNewGame = vi.fn();
+  const user = userEvent.setup();
+  render(<GameScreen gameId={999} onNewGame={onNewGame} />);
+
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("Game not found");
+  expect(screen.getByRole("main").contains(alert)).toBe(true);
+  expect(
+    screen.getByRole("heading", { name: "Unable to load game" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("status")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Partidă nouă" }));
+
+  expect(onNewGame).toHaveBeenCalledOnce();
+});
+
 it("colors bolted and penalized scores red and successful declarer scores green", () => {
   const names = ["Ion", "Ana", "Vlad"];
   const hand = {

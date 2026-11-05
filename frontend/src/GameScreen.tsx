@@ -36,21 +36,48 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     loadGame();
   }, [gameId]);
   if (game === null) {
-    if (loadError) {
-      return (
-        <>
-          <p style={{ color: "red" }}>{loadError}</p>
-          <button
-            type="button"
-            style={{ marginTop: "1em", width: "10%", marginLeft: "45%" }}
-            onClick={onNewGame}
-          >
-            Partidă nouă
-          </button>
-        </>
-      );
-    }
-    return <p>Loading...</p>;
+    return (
+      <main className="app-shell setup-screen status-screen">
+        <header className="screen-heading">
+          <p className="eyebrow">Scorekeeping for the table</p>
+          <h1>Belot score</h1>
+        </header>
+        <section
+          className="setup-card status-card"
+          aria-label={loadError ? "Game unavailable" : "Loading game"}
+        >
+          {loadError ? (
+            <>
+              <span
+                className="status-icon status-icon-error"
+                aria-hidden="true"
+              >
+                !
+              </span>
+              <h2>Unable to load game</h2>
+              <p className="form-error status-error" role="alert">
+                {loadError}
+              </p>
+              <button
+                type="button"
+                className="button button-primary start-button"
+                onClick={onNewGame}
+              >
+                Partidă nouă
+              </button>
+            </>
+          ) : (
+            <div role="status" aria-live="polite">
+              <span className="loading-spinner" aria-hidden="true" />
+              <h2>Loading game...</h2>
+              <p className="status-description">
+                Getting the score sheet ready for your table.
+              </p>
+            </div>
+          )}
+        </section>
+      </main>
+    );
   }
   function toggleNoTrick(name: string) {
     if (noTricks.includes(name)) {

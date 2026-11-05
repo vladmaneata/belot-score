@@ -145,6 +145,52 @@ def test_undo_last_hand_restores_previous_game_and_preserves_other_games(session
     )
 
 
+def test_undo_last_hand_deletes_only_its_hand_points(session):
+    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
+    add_hand(session, game_id, hand)
+    add_hand(session, game_id, hand)
+    other_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    add_hand(session, other_id, hand)
+    session.commit()
+
+    last_hand = session.scalars(
+        select(HandRow)
+        .where(HandRow.game_id == game_id)
+        .order_by(HandRow.position.desc())
+    ).first()
+    assert last_hand is not None
+    last_hand_id = last_hand.id
+    before = set(
+        session.execute(
+            select(
+                HandPointRow.hand_id,
+                HandPointRow.player,
+                HandPointRow.points,
+                HandPointRow.no_tricks,
+            )
+        ).all()
+    )
+    assert len(before) == 6
+    assert sum(row.hand_id == last_hand_id for row in before) == 2
+
+    undo_last_hand(session, game_id)
+    session.commit()
+
+    after = set(
+        session.execute(
+            select(
+                HandPointRow.hand_id,
+                HandPointRow.player,
+                HandPointRow.points,
+                HandPointRow.no_tricks,
+            )
+        ).all()
+    )
+    assert after == {row for row in before if row.hand_id != last_hand_id}
+    assert session.get(HandRow, last_hand_id) is None
+
+
 def test_undo_only_hand_restores_initial_scores_and_bolts(session):
     game_id = create_game(session, ["Ion", "Ana", "Vlad"])
     add_hand(
@@ -161,6 +207,7 @@ def test_undo_only_hand_restores_initial_scores_and_bolts(session):
     assert game.history == []
     assert game.winner is None
     assert all(player.score == 0 and player.bolts == 0 for player in game.players)
+    assert session.scalars(select(HandPointRow)).all() == []
 
 
 def test_undo_without_history_raises(session):

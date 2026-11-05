@@ -128,6 +128,7 @@ def load_game(session: Session, game_id: int) -> Game:
 def undo_last_hand(session: Session, game_id: int) -> None:
     if session.get(GameRow, game_id) is None:
         raise GameNotFoundError()
+
     hand_row = session.scalars(
         select(HandRow)
         .where(HandRow.game_id == game_id)
@@ -135,4 +136,9 @@ def undo_last_hand(session: Session, game_id: int) -> None:
     ).first()
     if hand_row is None:
         raise ValueError("No hands to undo")
+    hands_points = session.scalars(
+        select(HandPointRow).where(HandPointRow.hand_id == hand_row.id)
+    ).all()
+    for hp in hands_points:
+        session.delete(hp)
     session.delete(hand_row)
