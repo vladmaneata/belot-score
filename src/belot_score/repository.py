@@ -1,11 +1,22 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from belot_score.db import GamePlayerRow, GameRow, HandPointRow, HandRow
+from belot_score.db import (
+    GamePlayerRow,
+    GameRow,
+    HandPointRow,
+    HandRow,
+    PartyPlayerRow,
+    PartyRow,
+)
 from belot_score.game import Game, Hand, Player
 
 
 class GameNotFoundError(Exception):
+    pass
+
+
+class PartyNotFoundError(Exception):
     pass
 
 
@@ -18,15 +29,34 @@ def _next_position(session: Session, game_id: int) -> int:
     return position
 
 
-def create_game(session: Session, players: list[str]) -> int:
-    game_row = GameRow()
-    session.add(game_row)
+def create_party(session: Session, players: list[str]) -> int:
+    party_row = PartyRow()
+    session.add(party_row)
     session.flush()
     for position, player in enumerate(players):
-        game_player_row = GamePlayerRow(
-            game_id=game_row.id, position=position, name=player
+        party_player_row = PartyPlayerRow(
+            party_id=party_row.id, position=position, name=player
         )
+        session.add(party_player_row)
+    return party_row.id
+
+
+def create_game(session: Session, party_id: int) -> int:
+    if session.get(PartyRow, party_id) is None:
+        raise PartyNotFoundError()
+    game_row = GameRow(party_id=party_id)
+    session.add(game_row)
+    session.flush()
+    players = session.scalars(
+        select(PartyPlayerRow)
+        .where(PartyPlayerRow.party_id == party_id)
+        .order_by(PartyPlayerRow.position)
+    ).all()
+    players, position = [row.name for row in players], [row.position for row in players]
+    for pos, player in zip(position, players):
+        game_player_row = GamePlayerRow(game_id=game_row.id, position=pos, name=player)
         session.add(game_player_row)
+
     return game_row.id
 
 

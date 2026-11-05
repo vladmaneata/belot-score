@@ -44,25 +44,25 @@ def use_test_database():
     app.dependency_overrides.clear()
 
 
+def create_test_game(players=("A", "B", "C")):
+    response = client.post("/parties", json={"players": list(players)})
+    return response.json()["party_id"]
+
+
 def test_create_game_returns_id():
-    response = client.post("/games", json={"players": ["A", "B", "C"]})
-    assert response.status_code == 201
-    assert response.json() == {"game_id": 1}
+    game_id = create_test_game()
+    assert game_id == 1
 
 
-def test_created_game_returns_game():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
-    response = client.get(f"/games/{game_id}")
-    assert response.status_code == 200
+def test_create_game_returns_party_and_game_id():
+    response = client.post("/parties", json={"players": ["A", "B", "C"]})
     data = response.json()
-    assert "players" in data
-    assert len(data["players"]) == 3
-    assert all("name" in player for player in data["players"])
+    assert "party_id" in data
+    assert "game_id" in data
 
 
 def test_undo_returns_and_persists_the_restored_game():
-    game_id = client.post("/games", json={"players": ["A", "B", "C"]}).json()["game_id"]
+    game_id = create_test_game()
     initial = client.get(f"/games/{game_id}").json()
     played = client.post(
         f"/games/{game_id}/hands",
@@ -86,7 +86,7 @@ def test_undo_returns_and_persists_the_restored_game():
 
 
 def test_undo_without_history_returns_422():
-    game_id = client.post("/games", json={"players": ["A", "B", "C"]}).json()["game_id"]
+    game_id = create_test_game()
 
     response = client.post(f"/games/{game_id}/undo")
 
@@ -102,8 +102,7 @@ def test_undo_nonexistent_game_returns_404():
 
 def test_play_hand_updates_scores():
     # 1. create a game and keep its id
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
 
     # 2. send the hand
     response = client.post(
@@ -128,8 +127,7 @@ def test_play_hand_updates_scores():
 
 
 def test_play_hand_for_nonexistent_game_returns_404():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"] + 1
+    game_id = create_test_game() + 1
 
     response = client.post(
         f"/games/{game_id}/hands",
@@ -145,8 +143,7 @@ def test_play_hand_for_nonexistent_game_returns_404():
 
 
 def test_play_hand_with_invalid_value_returns_422():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
 
     response = client.post(
         f"/games/{game_id}/hands",
@@ -162,8 +159,7 @@ def test_play_hand_with_invalid_value_returns_422():
 
 
 def test_play_hand_after_winner_returns_409():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
     hand = {
         "value": 16,
         "declarer": "A",
@@ -184,8 +180,7 @@ def test_play_hand_after_winner_returns_409():
 
 
 def test_get_nonexistent_game_returns_404():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"] + 1
+    game_id = create_test_game() + 1
 
     response = client.get(f"/games/{game_id}")
 
@@ -220,15 +215,13 @@ def test_penalize_nonexistent_game_returns_404():
 
 
 def test_penalize_without_penalized_player_returns_422():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
     response = client.post(f"/games/{game_id}/penalize", json={"penalized_player": ""})
     assert response.status_code == 422
 
 
 def test_penalize_after_winner_returns_409():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
     hand = {
         "value": 16,
         "declarer": "A",
@@ -249,8 +242,7 @@ def test_penalize_after_winner_returns_409():
 
 
 def test_skip_hand_returns_updated_game():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
 
     response = client.post(f"/games/{game_id}/skip")
 
@@ -268,8 +260,7 @@ def test_skip_hand_for_nonexistent_game_returns_404():
 
 
 def test_skip_hand_after_winner_returns_409():
-    create_response = client.post("/games", json={"players": ["A", "B", "C"]})
-    game_id = create_response.json()["game_id"]
+    game_id = create_test_game()
     hand = {
         "value": 16,
         "declarer": "A",

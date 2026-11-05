@@ -2,12 +2,18 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from belot_score.db import Base, GamePlayerRow, HandPointRow, HandRow
+from belot_score.db import (
+    Base,
+    HandPointRow,
+    HandRow,
+    PartyPlayerRow,
+)
 from belot_score.game import Hand
 from belot_score.repository import (
     GameNotFoundError,
     add_hand,
     create_game,
+    create_party,
     load_game,
     penalize,
     skip_hand,
@@ -23,18 +29,28 @@ def session():
         yield session
 
 
-def test_create_game_saves_players_in_order(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+def make_game(session, players):
+    party_id = create_party(session, players)
+    return create_game(session, party_id)
+
+
+def test_create_party_saves_players_in_order(session):
+    party_id = create_party(session, ["Ion", "Ana", "Vlad"])
     rows = session.scalars(
-        select(GamePlayerRow)
-        .where(GamePlayerRow.game_id == game_id)
-        .order_by(GamePlayerRow.position)
+        select(PartyPlayerRow)
+        .where(PartyPlayerRow.party_id == party_id)
+        .order_by(PartyPlayerRow.position)
     ).all()
     assert [row.name for row in rows] == ["Ion", "Ana", "Vlad"]
 
 
+def test_create_party_returns_party_id(session):
+    party_id = create_party(session, ["Ion", "Ana", "Vlad"])
+    assert party_id is not None
+
+
 def test_add_hand_saves_hand_points(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     from belot_score.game import Hand
 
     hand = Hand(
@@ -50,7 +66,7 @@ def test_add_hand_saves_hand_points(session):
 
 
 def test_add_hand__put_declarer_in_no_tricks_0_points(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(
         declarer="Ion", value=16, no_tricks={"Ion"}, others={"Ana": 11, "Vlad": 5}
     )
@@ -64,7 +80,7 @@ def test_add_hand__put_declarer_in_no_tricks_0_points(session):
 
 
 def test_load_game_returns_correct_game(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
     add_hand(session, game_id, hand)
     game = load_game(session, game_id)
@@ -82,7 +98,7 @@ def test_load_game_raises_game_not_found_error(session):
 
 
 def test_load_game_with_no_hands(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     game = load_game(session, game_id)
     assert [player.name for player in game.players] == ["Ion", "Ana", "Vlad"]
     assert len(game.history) == 0
@@ -91,7 +107,7 @@ def test_load_game_with_no_hands(session):
 
 
 def test_load_game_with_skipped_hand(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(
         declarer="Ion", value=16, no_tricks={"Ana"}, others={"Ana": 0, "Vlad": 5}
     )
@@ -104,7 +120,7 @@ def test_load_game_with_skipped_hand(session):
 
 
 def test_load_game_with_penalty(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(declarer="Ion", value=16, no_tricks=set(), others={"Ana": 4, "Vlad": 5})
     add_hand(session, game_id, hand)
     penalize(session, game_id, "Vlad")
@@ -117,7 +133,7 @@ def test_load_game_with_penalty(session):
 
 @pytest.mark.parametrize("kind", ["hand", "skip", "penalty"])
 def test_undo_last_hand_restores_previous_game_and_preserves_other_games(session, kind):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
     add_hand(session, game_id, hand)
     session.commit()
@@ -128,7 +144,7 @@ def test_undo_last_hand_restores_previous_game_and_preserves_other_games(session
         skip_hand(session, game_id)
     else:
         penalize(session, game_id, "Ana")
-    other_id = create_game(session, ["A", "B", "C"])
+    other_id = make_game(session, ["A", "B", "C"])
     skip_hand(session, other_id)
     session.commit()
 
@@ -146,11 +162,11 @@ def test_undo_last_hand_restores_previous_game_and_preserves_other_games(session
 
 
 def test_undo_last_hand_deletes_only_its_hand_points(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
     add_hand(session, game_id, hand)
     add_hand(session, game_id, hand)
-    other_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    other_id = make_game(session, ["Ion", "Ana", "Vlad"])
     add_hand(session, other_id, hand)
     session.commit()
 
@@ -192,7 +208,7 @@ def test_undo_last_hand_deletes_only_its_hand_points(session):
 
 
 def test_undo_only_hand_restores_initial_scores_and_bolts(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     add_hand(
         session,
         game_id,
@@ -211,7 +227,7 @@ def test_undo_only_hand_restores_initial_scores_and_bolts(session):
 
 
 def test_undo_without_history_raises(session):
-    game_id = create_game(session, ["Ion", "Ana", "Vlad"])
+    game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     session.commit()
 
     with pytest.raises(ValueError, match="No hands to undo"):
