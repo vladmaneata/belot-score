@@ -61,6 +61,45 @@ def test_created_game_returns_game():
     assert all("name" in player for player in data["players"])
 
 
+def test_undo_returns_and_persists_the_restored_game():
+    game_id = client.post("/games", json={"players": ["A", "B", "C"]}).json()["game_id"]
+    initial = client.get(f"/games/{game_id}").json()
+    played = client.post(
+        f"/games/{game_id}/hands",
+        json={
+            "value": 16,
+            "declarer": "C",
+            "no_tricks": [],
+            "others": {"A": 7, "B": 5},
+        },
+    )
+    assert played.status_code == 200
+    assert len(played.json()["history"]) == 1
+
+    response = client.post(f"/games/{game_id}/undo")
+
+    assert response.status_code == 200
+    restored = client.get(f"/games/{game_id}")
+    assert restored.status_code == 200
+    assert restored.json() == initial
+    assert response.json() == initial
+
+
+def test_undo_without_history_returns_422():
+    game_id = client.post("/games", json={"players": ["A", "B", "C"]}).json()["game_id"]
+
+    response = client.post(f"/games/{game_id}/undo")
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "No hands to undo"}
+
+
+def test_undo_nonexistent_game_returns_404():
+    response = client.post("/games/99999/undo")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Game not found"}
+
+
 def test_play_hand_updates_scores():
     # 1. create a game and keep its id
     create_response = client.post("/games", json={"players": ["A", "B", "C"]})

@@ -216,6 +216,55 @@
   box-shadow: var(--shadow);
 }
 
+.status-card {
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.status-description {
+  margin: 12px 0 0;
+  color: var(--ink-muted);
+}
+
+.status-icon,
+.loading-spinner {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+}
+
+.status-icon-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 48px;
+}
+
+.status-error {
+  overflow-wrap: anywhere;
+}
+
+.loading-spinner {
+  border: 4px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: loading-spin 900ms linear infinite;
+}
+
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+
 .table-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -345,8 +394,27 @@
   margin-bottom: 6px;
 }
 
+.dealer-label {
+  margin: 8px 4px 0;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+.dealer-label strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.score-danger {
+  color: var(--danger);
+}
+
+.score-success {
+  color: var(--accent);
+}
+
 .score-sheet-wrap {
-  overflow: hidden;
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -355,6 +423,7 @@
 
 .score-sheet {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
@@ -414,9 +483,19 @@
 }
 
 .player-entry {
-  display: grid;
-  gap: 6px;
-  justify-items: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score-sheet .player-entry .score-input {
+  flex: 1 1 0;
+  width: 0;
+}
+
+.player-controls {
+  display: flex;
+  gap: 4px;
 }
 
 .score-sheet .score-input {
@@ -434,27 +513,58 @@
   -webkit-text-fill-color: var(--danger);
 }
 
-.no-tricks-button {
-  width: 100%;
-  min-height: 44px;
+.no-tricks-button,
+.penalty-button {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 32px;
+  min-height: 32px;
   border-color: var(--line);
-  padding: 6px 2px;
+  border-radius: 8px;
+  padding: 4px 1px;
   background: var(--surface-muted);
   color: var(--ink);
   font-size: 0.75rem;
+}
+
+.no-tricks-button[aria-pressed="true"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .no-tricks-button:hover {
   border-color: var(--danger);
 }
 
+.penalty-button {
+  color: var(--danger);
+}
+
+.penalty-button:hover {
+  border-color: var(--accent);
+}
+
 .hand-entry-cell {
   vertical-align: top;
 }
 
-.submit-button {
-  width: 100%;
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
+}
+
+.submit-button {
+  flex: 1;
+  margin-top: 0;
+}
+
+.skip-button,
+.undo-hand-button {
+  min-height: 40px;
+  padding: 8px 12px;
 }
 
 .score-sheet .winner-cell {
@@ -562,7 +672,6 @@
   }
 
   .no-tricks-button {
-    min-height: 44px;
     font-size: 0.6875rem;
   }
 }
