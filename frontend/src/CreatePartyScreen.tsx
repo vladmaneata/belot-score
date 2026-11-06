@@ -41,13 +41,19 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
     label = `Selected a table with ${seats} seats`;
   }
   return (
-    <main className="app-shell setup-screen">
-      <header className="screen-heading">
-        <button type="button" onClick={onCancel}>
+    <main className="app-shell setup-screen create-party-screen">
+      <header className="screen-heading create-party-heading">
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={onCancel}
+        >
           ← Mese
         </button>
-        <p className="eyebrow">Scorekeeping for the table</p>
-        <h1>Belot score</h1>
+        <div className="create-party-title">
+          <p className="eyebrow">Scorekeeping for the table</p>
+          <h1>Belot score</h1>
+        </div>
       </header>
       <section className="setup-card" aria-label="Start a game">
         <h2>Choose your table</h2>
