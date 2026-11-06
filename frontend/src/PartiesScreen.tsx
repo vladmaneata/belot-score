@@ -25,24 +25,44 @@ function PartiesScreen(props: PartiesScreenProps) {
     loadParties();
   }, []);
   if (loadError) {
-    return <p>{loadError}</p>;
+    return (
+      <main className="app-shell setup-screen status-screen">
+        <section className="setup-card status-card">
+          <p className="form-error status-error" role="alert">
+            {loadError}
+          </p>
+        </section>
+      </main>
+    );
   }
   if (parties === null) {
-    return <p>Loading parties...</p>;
+    return (
+      <main className="app-shell setup-screen status-screen">
+        <section className="setup-card status-card" role="status">
+          <span className="loading-spinner" aria-hidden="true" />
+          <h2>Loading parties...</h2>
+        </section>
+      </main>
+    );
   }
   return (
-    <main>
-      <header>
+    <main className="app-shell parties-screen">
+      <header className="parties-heading">
         <h1>Mese</h1>
-        <button type="button" onClick={props.onNewParty}>
+        <button
+          className="button button-primary"
+          type="button"
+          onClick={props.onNewParty}
+        >
           Masă nouă
         </button>
       </header>
 
-      <ul>
+      <ul className="player-list party-list">
         {parties.map((party) => (
           <li key={party.party_id}>
             <button
+              className="button button-secondary party-row"
               type="button"
               onClick={() => props.onOpenParty(party.party_id)}
             >
@@ -56,7 +76,11 @@ function PartiesScreen(props: PartiesScreenProps) {
         ))}
       </ul>
 
-      {parties.length === 0 && <p>Nu există încă nicio masă.</p>}
+      {parties.length === 0 && (
+        <section className="setup-card status-card party-empty">
+          <p className="status-description">Nu există încă nicio masă.</p>
+        </section>
+      )}
     </main>
   );
 }

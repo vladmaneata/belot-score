@@ -198,6 +198,32 @@
   text-align: center;
 }
 
+.create-party-heading {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.create-party-heading > .button {
+  justify-self: start;
+}
+
+.create-party-title {
+  text-align: center;
+}
+
+.parties-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+.parties-heading h1 {
+  margin: 0;
+}
+
 .eyebrow {
   margin-bottom: 8px;
   color: var(--ink-muted);
@@ -388,6 +414,51 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.party-heading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.party-list {
+  margin-top: 20px;
+}
+
+.party-games-card .start-button {
+  margin-top: 0;
+}
+
+.party-row {
+  width: 100%;
+  min-height: 60px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.party-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.party-row small {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 52%;
+  overflow-wrap: anywhere;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.party-empty {
+  margin-top: 20px;
 }
 
 .game-heading .eyebrow {

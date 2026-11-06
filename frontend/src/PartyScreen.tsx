@@ -42,36 +42,55 @@ function PartyScreen(props: PartyScreenProps) {
 
   const games = partyGames?.games ?? [];
   if (loadError) {
-    return <p>{loadError}</p>;
+    return (
+      <main className="app-shell setup-screen status-screen">
+        <section className="setup-card status-card">
+          <p className="form-error status-error" role="alert">
+            {loadError}
+          </p>
+        </section>
+      </main>
+    );
   }
   return (
-    <main>
-      <header>
-        <button type="button" onClick={props.onBack}>
+    <main className="app-shell party-screen">
+      <header className="game-heading party-heading">
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={props.onBack}
+        >
           ← Mese
         </button>
         <h1>{partyGames ? partyGames.players.join(" · ") : "Loading..."}</h1>
       </header>
 
-      <button type="button" onClick={() => loadGame()}>
-        Joaca Noua
-      </button>
+      <section className="setup-card party-games-card">
+        <button
+          className="button button-primary start-button"
+          type="button"
+          onClick={() => loadGame()}
+        >
+          Joaca Noua
+        </button>
 
-      <ul>
-        {games.map((game, index) => (
-          <li key={game.game_id}>
-            <button
-              type="button"
-              onClick={() => props.onOpenGame(game.game_id)}
-            >
-              <span>Partida {index + 1}</span>
-              <small>
-                {game.winner ? `Câștigă: ${game.winner}` : "În desfășurare"}
-              </small>
-            </button>
-          </li>
-        ))}
-      </ul>
+        <ul className="player-list party-list">
+          {games.map((game, index) => (
+            <li key={game.game_id}>
+              <button
+                className="button button-secondary party-row"
+                type="button"
+                onClick={() => props.onOpenGame(game.game_id)}
+              >
+                <span>Partida {index + 1}</span>
+                <small>
+                  {game.winner ? `Câștigă: ${game.winner}` : "În desfășurare"}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }
