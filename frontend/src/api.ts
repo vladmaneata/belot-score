@@ -1,13 +1,20 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
-export function createGame(players: string[]) {
-  return fetch(`${API_URL}/games`, {
+export function createParty(players: string[]) {
+  return fetch(`${API_URL}/parties`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ players }),
   });
+}
+export function fetchParties() {
+  return fetch(`${API_URL}/parties`);
+}
+
+export function fetchParty(partyId: number) {
+  return fetch(`${API_URL}/parties/${partyId}`);
 }
 export function postHand(
   gameId: number,
@@ -55,6 +62,15 @@ export function penalize(gameId: number, player: string) {
 
 export function undoLastHand(gameId: number) {
   return fetch(`${API_URL}/games/${gameId}/undo`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+export function createPartyGame(partyId: number) {
+  return fetch(`${API_URL}/parties/${partyId}/games`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

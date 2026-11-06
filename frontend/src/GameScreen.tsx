@@ -191,6 +191,13 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   return (
     <main className="app-shell game-screen">
       <header className="game-heading">
+        <button
+          className="button button-secondary"
+          type="button"
+          onClick={onNewGame}
+        >
+          ← Înapoi la masă
+        </button>
         <div>
           <p className="eyebrow">Current game</p>
           <h1>Game {gameId}</h1>
@@ -236,7 +243,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                         type="button"
                         onClick={onNewGame}
                       >
-                        Partidă nouă
+                        Inapoi la masa
                       </button>
                     </td>
                   </tr>

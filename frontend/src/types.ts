@@ -4,6 +4,21 @@ export type Player = {
   bolts: number;
 };
 
+export type PartySummary = {
+  party_id: number;
+  players: string[];
+  number_of_games: number;
+};
+export type Games = {
+  game_id: number;
+  winner: string | null;
+};
+export type PartyGames = {
+  party_id: number;
+  games: Games[];
+  players: string[];
+};
+
 export type Game = {
   players: Player[];
   target: number;

@@ -217,6 +217,20 @@ it("shows the players of the loaded game", async () => {
   expect(await screen.findByText("Vlad")).toBeTruthy();
 });
 
+it("returns to the party from an in-progress game", async () => {
+  vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
+  const onNewGame = vi.fn();
+  const user = userEvent.setup();
+
+  render(<GameScreen gameId={1} onNewGame={onNewGame} />);
+
+  await user.click(
+    await screen.findByRole("button", { name: "← Înapoi la masă" }),
+  );
+
+  expect(onNewGame).toHaveBeenCalledOnce();
+});
+
 it("keeps compact skip and no-tricks controls beside their related inputs", async () => {
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
 
