@@ -94,7 +94,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/parties", status_code=201)
+@app.post("/parties/", status_code=201)
 def start_party(request: CreateGameRequest, session: SessionDep) -> dict[str, int]:
     game = Game(players=[Player(name.strip()) for name in request.players])
     players = [player.name for player in game.players]
