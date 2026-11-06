@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -10,6 +12,20 @@ from belot_score.db import (
     PartyRow,
 )
 from belot_score.game import Game, Hand, Player
+
+
+@dataclass
+class PartySummary:
+    party_id: int
+    players: list[str]
+    number_of_games: int
+
+
+@dataclass
+class PartyDetail:
+    party_id: int
+    players: list[str]
+    game_ids: list[int]
 
 
 class GameNotFoundError(Exception):
@@ -39,6 +55,49 @@ def create_party(session: Session, players: list[str]) -> int:
         )
         session.add(party_player_row)
     return party_row.id
+
+
+def get_parties(session: Session) -> list[PartySummary]:
+    party_rows = session.scalars(select(PartyRow).order_by(PartyRow.id.desc())).all()
+    summaries = []
+    for party_row in party_rows:
+        players = session.scalars(
+            select(PartyPlayerRow.name)
+            .where(PartyPlayerRow.party_id == party_row.id)
+            .order_by(PartyPlayerRow.position)
+        ).all()
+        number_of_games = session.scalar(
+            select(func.count())
+            .select_from(GameRow)
+            .where(GameRow.party_id == party_row.id)
+        )
+        summaries.append(
+            PartySummary(
+                party_id=party_row.id,
+                players=list(players),
+                number_of_games=number_of_games or 0,
+            )
+        )
+    return summaries
+
+
+def get_party(session: Session, party_id: int) -> PartyDetail:
+    party_row = session.get(PartyRow, party_id)
+    if not party_row:
+        raise PartyNotFoundError()
+    players = session.scalars(
+        select(PartyPlayerRow.name)
+        .where(PartyPlayerRow.party_id == party_id)
+        .order_by(PartyPlayerRow.position)
+    ).all()
+    game_ids = session.scalars(
+        select(GameRow.id).where(GameRow.party_id == party_id).order_by(GameRow.id)
+    ).all()
+    return PartyDetail(
+        party_id=party_row.id,
+        players=list(players),
+        game_ids=list(game_ids),
+    )
 
 
 def create_game(session: Session, party_id: int) -> int:

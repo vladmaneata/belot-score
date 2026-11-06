@@ -14,6 +14,7 @@ from belot_score.repository import (
     add_hand,
     create_game,
     create_party,
+    get_parties,
     load_game,
     penalize,
     skip_hand,
@@ -47,6 +48,19 @@ def test_create_party_saves_players_in_order(session):
 def test_create_party_returns_party_id(session):
     party_id = create_party(session, ["Ion", "Ana", "Vlad"])
     assert party_id is not None
+
+
+def test_get_parties_returns_all_parties(session):
+    create_party(session, ["Ion", "Ana", "Vlad"])
+    create_party(session, ["Alice", "Bob", "Charlie"])
+    parties = get_parties(session)
+    assert len(parties) == 2
+    assert parties[0].party_id is not None
+    assert parties[1].party_id is not None
+    assert parties[0].players == ["Alice", "Bob", "Charlie"]
+    assert parties[1].players == ["Ion", "Ana", "Vlad"]
+    assert parties[0].number_of_games == 0
+    assert parties[1].number_of_games == 0
 
 
 def test_add_hand_saves_hand_points(session):
