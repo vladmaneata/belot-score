@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { PartySummary } from "./types";
-import { fetchParties } from "./api";
+import { deleteParty, fetchParties } from "./api";
 
 type PartiesScreenProps = {
   onOpenParty: (partyId: number) => void;
@@ -24,6 +24,14 @@ function PartiesScreen(props: PartiesScreenProps) {
     }
     loadParties();
   }, []);
+  async function deleteSelectedParty(partyId: number) {
+    const response = await deleteParty(partyId);
+    if (!response.ok) {
+      setLoadError("Failed to delete party");
+      return;
+    }
+    setParties((prev) => prev?.filter((p) => p.party_id !== partyId) ?? null);
+  }
   if (loadError) {
     return (
       <main className="app-shell setup-screen status-screen">
@@ -76,6 +84,9 @@ function PartiesScreen(props: PartiesScreenProps) {
               className="button party-delete-button"
               type="button"
               aria-label={`Șterge masa: ${party.players.join(" · ")}`}
+              onClick={async () => {
+                deleteSelectedParty(party.party_id);
+              }}
             >
               Șterge
             </button>

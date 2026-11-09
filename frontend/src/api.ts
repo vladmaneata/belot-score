@@ -77,3 +77,21 @@ export function createPartyGame(partyId: number) {
     },
   });
 }
+
+export function deleteGame(gameId: number) {
+  return fetch(`${API_URL}/games/${gameId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+export function deleteParty(partyId: number) {
+  return fetch(`${API_URL}/parties/${partyId}`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}

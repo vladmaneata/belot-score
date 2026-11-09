@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createPartyGame, fetchParty } from "./api";
+import { createPartyGame, deleteGame, fetchParty } from "./api";
 import PartyScreen from "./PartyScreen";
 
 vi.mock("./api");
@@ -41,7 +41,7 @@ it("shows the party games and opens a selected game", async () => {
   expect(onOpenGame).toHaveBeenCalledWith(21);
 });
 
-it("renders a separate visual-only delete button for each game", async () => {
+it("deletes the selected game and removes it from the list", async () => {
   vi.mocked(fetchParty).mockResolvedValue(
     new Response(
       JSON.stringify({
@@ -54,6 +54,7 @@ it("renders a separate visual-only delete button for each game", async () => {
       }),
     ),
   );
+  vi.mocked(deleteGame).mockResolvedValue(new Response(null, { status: 204 }));
   const onOpenGame = vi.fn();
   const user = userEvent.setup();
 
@@ -67,6 +68,11 @@ it("renders a separate visual-only delete button for each game", async () => {
   ).toHaveLength(2);
   expect(deleteButton.getAttribute("type")).toBe("button");
   await user.click(deleteButton);
+  expect(deleteGame).toHaveBeenCalledWith(21);
+  await waitFor(() => {
+    expect(screen.queryByText("În desfășurare")).toBeNull();
+  });
+  expect(screen.getByText("Câștigă: Ana")).toBeTruthy();
   expect(onOpenGame).not.toHaveBeenCalled();
 });
 
