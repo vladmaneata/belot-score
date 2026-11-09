@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -27,8 +28,14 @@ from belot_score.repository import (
     undo_last_hand,
 )
 
-app = FastAPI()
-create_tables()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_tables()  # runs once, when the server starts
+    yield  # the server runs here
+
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
