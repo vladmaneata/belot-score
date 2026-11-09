@@ -33,9 +33,9 @@ it("announces loading in the app layout until the game is ready", async () => {
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
   const status = screen.getByRole("status");
-  expect(status.textContent).toContain("Loading game");
+  expect(status.textContent).toContain("Se încarcă partida");
   expect(screen.getByRole("main").contains(status)).toBe(true);
-  expect(screen.getByRole("heading", { name: "Belot score" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Scor Belot" })).toBeTruthy();
 
   resolveResponse(new Response(JSON.stringify(game)));
 
@@ -47,17 +47,19 @@ it("announces loading in the app layout until the game is ready", async () => {
 
 it("shows a load error in the app layout and offers a new game", async () => {
   vi.mocked(fetchGame).mockResolvedValueOnce(
-    new Response(JSON.stringify({ detail: "Game not found" }), { status: 404 }),
+    new Response(JSON.stringify({ detail: "Partida nu a fost găsită" }), {
+      status: 404,
+    }),
   );
   const onNewGame = vi.fn();
   const user = userEvent.setup();
   render(<GameScreen gameId={999} onNewGame={onNewGame} />);
 
   const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toContain("Game not found");
+  expect(alert.textContent).toContain("Partida nu a fost găsită");
   expect(screen.getByRole("main").contains(alert)).toBe(true);
   expect(
-    screen.getByRole("heading", { name: "Unable to load game" }),
+    screen.getByRole("heading", { name: "Nu s-a putut încărca partida" }),
   ).toBeTruthy();
   expect(screen.queryByRole("status")).toBeNull();
 
@@ -108,8 +110,12 @@ it("shows the current Dealer and a non-submitting Undo last hand button", async 
   vi.mocked(fetchGame).mockResolvedValue(new Response(JSON.stringify(game)));
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
-  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
-  const undoButton = screen.getByRole("button", { name: "Undo last hand" });
+  expect((await screen.findByText("Împarte:")).textContent).toBe(
+    "Împarte: Ion",
+  );
+  const undoButton = screen.getByRole("button", {
+    name: "Anulează ultima mână",
+  });
   expect(undoButton.getAttribute("type")).toBe("button");
 });
 
@@ -140,11 +146,15 @@ it("undoes the last hand and refreshes the history, scores, bolts, and Dealer", 
   render(<GameScreen gameId={42} onNewGame={() => {}} />);
 
   await screen.findByText("BT", { selector: "strong" });
-  expect(screen.getByText("Dealer:").textContent).toBe("Dealer: Ana");
-  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+  expect(screen.getByText("Împarte:").textContent).toBe("Împarte: Ana");
+  await user.click(
+    screen.getByRole("button", { name: "Anulează ultima mână" }),
+  );
 
   expect(undoLastHand).toHaveBeenCalledWith(42);
-  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
+  expect((await screen.findByText("Împarte:")).textContent).toBe(
+    "Împarte: Ion",
+  );
   expect(screen.queryByText("BT", { selector: "strong" })).toBeNull();
   expect(screen.queryByText("11", { selector: "td" })).toBeNull();
   expect(screen.getAllByText("BT: 0")).toHaveLength(3);
@@ -161,26 +171,37 @@ it("shows an undo error without discarding history and clears it after a success
   );
   vi.mocked(undoLastHand)
     .mockResolvedValueOnce(
-      new Response(JSON.stringify({ detail: "No hands to undo" }), {
-        status: 422,
-      }),
+      new Response(
+        JSON.stringify({ detail: "Nu există nicio mână de anulat" }),
+        {
+          status: 422,
+        },
+      ),
     )
     .mockResolvedValueOnce(new Response(JSON.stringify(game)));
   const user = userEvent.setup();
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
-  await screen.findByText("SKIP");
+  await screen.findByText("PAS");
 
-  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+  await user.click(
+    screen.getByRole("button", { name: "Anulează ultima mână" }),
+  );
 
-  expect(await screen.findByText("No hands to undo")).toBeTruthy();
-  expect(screen.getByText("SKIP")).toBeTruthy();
-  expect(screen.getByText("Dealer:").textContent).toBe("Dealer: Ana");
+  expect(
+    await screen.findByText("Nu există nicio mână de anulat"),
+  ).toBeTruthy();
+  expect(screen.getByText("PAS")).toBeTruthy();
+  expect(screen.getByText("Împarte:").textContent).toBe("Împarte: Ana");
 
-  await user.click(screen.getByRole("button", { name: "Undo last hand" }));
+  await user.click(
+    screen.getByRole("button", { name: "Anulează ultima mână" }),
+  );
 
-  expect((await screen.findByText("Dealer:")).textContent).toBe("Dealer: Ion");
-  expect(screen.queryByText("No hands to undo")).toBeNull();
-  expect(screen.queryByText("SKIP")).toBeNull();
+  expect((await screen.findByText("Împarte:")).textContent).toBe(
+    "Împarte: Ion",
+  );
+  expect(screen.queryByText("Nu există nicio mână de anulat")).toBeNull();
+  expect(screen.queryByText("PAS")).toBeNull();
 });
 
 it("places the Dealer below the inputs and before the actions with a long history", async () => {
@@ -193,8 +214,8 @@ it("places the Dealer below the inputs and before the actions with a long histor
   );
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
-  const dealer = await screen.findByText("Dealer:");
-  expect(dealer.textContent).toBe("Dealer: Ana");
+  const dealer = await screen.findByText("Împarte:");
+  expect(dealer.textContent).toBe("Împarte: Ana");
   expect(dealer.closest("table")).toBeNull();
   const scoreSheet = dealer.previousElementSibling;
   expect(scoreSheet?.className).toBe("score-sheet-wrap");
@@ -202,7 +223,7 @@ it("places the Dealer below the inputs and before the actions with a long histor
     "entry-row",
   );
   expect(dealer.nextElementSibling?.className).toBe("game-actions");
-  expect(screen.getAllByText("Dealer:")).toHaveLength(1);
+  expect(screen.getAllByText("Împarte:")).toHaveLength(1);
 });
 
 it("shows the players of the loaded game", async () => {
@@ -236,30 +257,32 @@ it("keeps compact skip and no-tricks controls beside their related inputs", asyn
 
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
-  const ionScore = await screen.findByRole("spinbutton", { name: "Ion score" });
+  const ionScore = await screen.findByRole("spinbutton", { name: "Scor Ion" });
   const playerEntry = ionScore.parentElement;
   expect(playerEntry?.classList.contains("player-entry")).toBe(true);
   const playerControls = playerEntry?.querySelector(".player-controls");
   expect(playerControls?.classList.contains("player-controls")).toBe(true);
   const noTricksButton = screen.getByRole("button", {
-    name: "Mark Ion as No Tricks",
+    name: "Marchează Ion fără nicio levată",
   });
   expect(noTricksButton.textContent).toBe("-10");
   expect(noTricksButton.parentElement).toBe(playerControls);
   const penaltyButton = playerControls?.querySelector(".penalty-button");
   expect(penaltyButton?.textContent?.trim()).toBe("");
-  expect(penaltyButton?.getAttribute("aria-label")).toBe("Penalty");
-  expect(penaltyButton?.getAttribute("title")).toBe("Penalty");
+  expect(penaltyButton?.getAttribute("aria-label")).toBe("Penalizare");
+  expect(penaltyButton?.getAttribute("title")).toBe("Penalizare");
   expect(penaltyButton?.querySelector("svg rect")).not.toBeNull();
   expect(penaltyButton?.getAttribute("type")).toBe("button");
   expect(penaltyButton?.parentElement).toBe(playerControls);
 
-  const submitButton = screen.getByRole("button", { name: "Submit hand" });
+  const submitButton = screen.getByRole("button", {
+    name: "Înregistrează mâna",
+  });
   const gameActions = submitButton.parentElement;
   expect(gameActions?.classList.contains("game-actions")).toBe(true);
-  expect(screen.getByRole("button", { name: "Skip hand" }).parentElement).toBe(
-    gameActions,
-  );
+  expect(
+    screen.getByRole("button", { name: "Treci peste mână" }).parentElement,
+  ).toBe(gameActions);
 });
 
 it("toggles the -10 No Tricks score on and off", async () => {
@@ -269,10 +292,10 @@ it("toggles the -10 No Tricks score on and off", async () => {
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
 
   const scoreInput = await screen.findByRole("spinbutton", {
-    name: "Ion score",
+    name: "Scor Ion",
   });
   const noTricksButton = screen.getByRole("button", {
-    name: "Mark Ion as No Tricks",
+    name: "Marchează Ion fără nicio levată",
   });
 
   await user.click(noTricksButton);
@@ -280,7 +303,7 @@ it("toggles the -10 No Tricks score on and off", async () => {
   expect(scoreInput).toHaveProperty("value", "-10");
   expect(scoreInput).toHaveProperty("disabled", true);
   const undoButton = screen.getByRole("button", {
-    name: "Undo No Tricks for Ion",
+    name: "Anulează marcarea lui Ion fără nicio levată",
   });
   expect(undoButton.getAttribute("aria-pressed")).toBe("true");
 
@@ -289,7 +312,7 @@ it("toggles the -10 No Tricks score on and off", async () => {
   expect(scoreInput).toHaveProperty("value", "");
   expect(scoreInput).toHaveProperty("disabled", false);
   const markNoTricksButton = screen.getByRole("button", {
-    name: "Mark Ion as No Tricks",
+    name: "Marchează Ion fără nicio levată",
   });
   expect(markNoTricksButton.getAttribute("aria-pressed")).toBe("false");
 });
@@ -313,9 +336,9 @@ it("sends a penalty for the selected player and shows the updated history", asyn
   const user = userEvent.setup();
 
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
-  await screen.findByRole("spinbutton", { name: "Ion score" });
+  await screen.findByRole("spinbutton", { name: "Scor Ion" });
 
-  await user.click(screen.getAllByRole("button", { name: "Penalty" })[0]);
+  await user.click(screen.getAllByRole("button", { name: "Penalizare" })[0]);
 
   expect(penalize).toHaveBeenCalledWith(1, "Ion");
   const penaltyRow = await screen.findByRole("row", { name: "-10 0 0 -10" });
@@ -351,16 +374,18 @@ it("sends a hand and shows the new scores", async () => {
   // 2. draw the screen and wait until the game is loaded
   const user = userEvent.setup();
   render(<GameScreen gameId={1} onNewGame={() => {}} />);
-  await screen.findByRole("spinbutton", { name: "Ion score" });
+  await screen.findByRole("spinbutton", { name: "Scor Ion" });
 
   // 3. fill in the hand, like a player would
-  const ionInput = screen.getByRole("spinbutton", { name: "Ion score" });
-  const anaInput = screen.getByRole("spinbutton", { name: "Ana score" });
-  const valueInput = screen.getByRole("spinbutton", { name: "Hand value" });
+  const ionInput = screen.getByRole("spinbutton", { name: "Scor Ion" });
+  const anaInput = screen.getByRole("spinbutton", { name: "Scor Ana" });
+  const valueInput = screen.getByRole("spinbutton", {
+    name: "Valoarea mâinii",
+  });
   await user.type(valueInput, "16");
   await user.type(ionInput, "7");
   await user.type(anaInput, "5");
-  await user.click(screen.getByRole("button", { name: "Submit hand" }));
+  await user.click(screen.getByRole("button", { name: "Înregistrează mâna" }));
 
   // 4. check what was sent and what is shown
   expect(postHand).toHaveBeenCalledWith(1, "16", "Vlad", [], {

@@ -74,21 +74,23 @@ def handle_some_error(request: Request, error: ValueError) -> JSONResponse:
 
 @app.exception_handler(GameOverError)
 def handle_game_over_error(request: Request, error: GameOverError) -> JSONResponse:
-    return JSONResponse(status_code=409, content={"detail": "Game is already over"})
+    return JSONResponse(
+        status_code=409, content={"detail": "Partida s-a încheiat deja"}
+    )
 
 
 @app.exception_handler(GameNotFoundError)
 def handle_game_not_found_error(
     request: Request, error: GameNotFoundError
 ) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": "Game not found"})
+    return JSONResponse(status_code=404, content={"detail": "Partida nu a fost găsită"})
 
 
 @app.exception_handler(PartyNotFoundError)
 def handle_party_not_found_error(
     request: Request, error: PartyNotFoundError
 ) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": "Party not found"})
+    return JSONResponse(status_code=404, content={"detail": "Masa nu a fost găsită"})
 
 
 @app.get("/health")

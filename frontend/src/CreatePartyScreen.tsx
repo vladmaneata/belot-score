@@ -16,7 +16,7 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
       onCreated(data.party_id, data.game_id);
       setError(null);
     } else {
-      setError(data.detail || "Failed to start game");
+      setError(data.detail || "Nu s-a putut începe partida");
     }
   }
 
@@ -34,11 +34,11 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
     setError(null);
     setPlayers(players.map((p, i) => (i === index ? value : p)));
   }
-  let label = "No table selected";
+  let label = "Nu ai ales nicio masă";
   if (seats === 2) {
-    label = "Selected a table with 2 teams";
+    label = "Ai ales o masă cu 2 echipe";
   } else if (seats !== null) {
-    label = `Selected a table with ${seats} seats`;
+    label = `Ai ales o masă cu ${seats} locuri`;
   }
   return (
     <main className="app-shell setup-screen create-party-screen">
@@ -51,30 +51,30 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
           ← Mese
         </button>
         <div className="create-party-title">
-          <p className="eyebrow">Scorekeeping for the table</p>
-          <h1>Belot score</h1>
+          <p className="eyebrow">Ține scorul la masă</p>
+          <h1>Scor Belot</h1>
         </div>
       </header>
-      <section className="setup-card" aria-label="Start a game">
-        <h2>Choose your table</h2>
+      <section className="setup-card" aria-label="Începe o partidă">
+        <h2>Alege masa</h2>
         <div className="table-options">
           <button
             className="button button-secondary"
             onClick={() => chooseTable(3)}
           >
-            3 seats
+            3 locuri
           </button>
           <button
             className="button button-secondary"
             onClick={() => chooseTable(4)}
           >
-            4 seats
+            4 locuri
           </button>
           <button
             className="button button-secondary"
             onClick={() => chooseTable(2)}
           >
-            2 teams
+            2 echipe
           </button>
         </div>
         <p className="selection-label">{label}</p>
@@ -83,12 +83,12 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
             {players.map((player, index) => (
               <li key={index}>
                 <label className="player-field">
-                  <span>Player {index + 1}</span>
+                  <span>Jucătorul {index + 1}</span>
                   <input
                     type="text"
                     value={player}
                     onChange={(e) => updatePlayer(index, e.target.value)}
-                    aria-label={`Player ${index + 1} name`}
+                    aria-label={`Numele jucătorului ${index + 1}`}
                   />
                 </label>
               </li>
@@ -100,7 +100,7 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
           className="button button-primary start-button"
           onClick={startParty}
         >
-          Start Party
+          Începe masa
         </button>
       </section>
     </main>

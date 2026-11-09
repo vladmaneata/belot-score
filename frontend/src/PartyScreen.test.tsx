@@ -98,7 +98,7 @@ it("creates and opens a new game in the party", async () => {
 
   render(<PartyScreen partyId={4} onOpenGame={onOpenGame} onBack={() => {}} />);
 
-  await user.click(screen.getByRole("button", { name: "Joaca Noua" }));
+  await user.click(screen.getByRole("button", { name: "Joaca nouă" }));
 
   expect(createPartyGame).toHaveBeenCalledWith(4);
   expect(onOpenGame).toHaveBeenCalledWith(23);
@@ -109,5 +109,7 @@ it("shows an error when party details cannot be loaded", async () => {
 
   render(<PartyScreen partyId={4} onOpenGame={() => {}} onBack={() => {}} />);
 
-  expect(await screen.findByText("Failed to load party games")).toBeTruthy();
+  expect(
+    await screen.findByText("Nu s-au putut încărca partidele mesei"),
+  ).toBeTruthy();
 });

@@ -35,7 +35,7 @@ export function drowHand(
           <td key={name}>{row.totals[name]}</td>
         ))}
         <td className="hand-value">
-          <strong>SKIP</strong>
+          <strong>PAS</strong>
         </td>
       </tr>
     );

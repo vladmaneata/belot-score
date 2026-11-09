@@ -53,20 +53,26 @@ class Hand:
     def __post_init__(self) -> None:
         for values in self.others.values():
             if values < 0:
-                raise ValueError("Points for other players cannot be negative")
+                raise ValueError("Punctele celorlalți jucători nu pot fi negative")
         if self.value <= 0:
-            raise ValueError("Hand value must be positive")
+            raise ValueError("Valoarea mâinii trebuie să fie pozitivă")
         if sum(self.others.values()) > self.value:
-            raise ValueError("Sum of others' points cannot exceed hand value")
+            raise ValueError(
+                "Suma punctelor celorlalți jucători nu poate depăși valoarea mâinii"
+            )
         if self.declarer in self.others:
-            raise ValueError("Declarer's points should not be written")
+            raise ValueError(
+                "Punctele jucătorului care a făcut joaca nu trebuie introduse"
+            )
         for player in self.no_tricks:
             if (player not in self.others) and player != self.declarer:
                 raise ValueError(
-                    "No-tricks player must be in others or be the declarer"
+                    "Jucătorul fără nicio levată trebuie să fie unul dintre ceilalți jucători sau cel care a făcut joaca"
                 )
             if self.others.get(player, 0) != 0:
-                raise ValueError("Players with no tricks should not have points")
+                raise ValueError(
+                    "Jucătorii fără nicio levată nu trebuie să aibă puncte"
+                )
 
 
 @dataclass
@@ -78,13 +84,13 @@ class Game:
 
     def __post_init__(self) -> None:
         if len(self.players) not in (2, 3, 4):
-            raise ValueError("A game must have 2, 3, or 4 players")
+            raise ValueError("O partidă trebuie să aibă 2, 3 sau 4 jucători")
         player_names = [player.name for player in self.players]
         for name in player_names:
             if not name.strip():
-                raise ValueError("Player names cannot be empty")
+                raise ValueError("Numele jucătorilor nu pot fi goale")
         if len(player_names) != len(set(player_names)):
-            raise ValueError("Player names must be unique")
+            raise ValueError("Numele jucătorilor trebuie să fie distincte")
 
     def play_hand(self, hand: Hand) -> None:
         if self.winner is not None:
@@ -92,7 +98,7 @@ class Game:
         players_in_hand = {hand.declarer} | set(hand.others.keys())
         players_in_game = {player.name for player in self.players}
         if players_in_hand != players_in_game:
-            raise ValueError("Some players in the hand are not in the game")
+            raise ValueError("Unii jucători din mână nu participă la partidă")
         points, declarer_bolted = score_hand(hand.value, hand.declarer, hand.others)
         bolted = declarer_bolted and hand.declarer not in hand.no_tricks
         if bolted:
@@ -125,7 +131,7 @@ class Game:
         if self.winner is not None:
             raise GameOverError("Cannot apply penalty after the game has a winner")
         if player_name not in {player.name for player in self.players}:
-            raise ValueError("Player not found in the game")
+            raise ValueError("Jucătorul nu a fost găsit în partidă")
         for player in self.players:
             if player.name == player_name:
                 player.score -= 10
@@ -150,5 +156,7 @@ class Game:
 
     @property
     def dealer(self) -> str:
+        if len(self.players) == 2:
+            dealer_index = (len(self.history)) % len(self.players)
         dealer_index = (len(self.history)) % len(self.players)
         return self.players[dealer_index].name

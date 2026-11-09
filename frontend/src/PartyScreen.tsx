@@ -20,7 +20,7 @@ function PartyScreen(props: PartyScreenProps) {
         setPartyGames(data);
         setLoadError(null);
       } else {
-        setLoadError("Failed to load party games");
+        setLoadError("Nu s-au putut încărca partidele mesei");
       }
     }
     loadPartyGames();
@@ -36,13 +36,13 @@ function PartyScreen(props: PartyScreenProps) {
       const data = await response.json();
       props.onOpenGame(data.game_id);
     } else {
-      setLoadError("Failed to create new game");
+      setLoadError("Nu s-a putut crea o partidă nouă");
     }
   }
   async function deleteSelectedGame(gameId: number) {
     const response = await deleteGame(gameId);
     if (!response.ok) {
-      setLoadError("Failed to delete game");
+      setLoadError("Nu s-a putut șterge partida");
       return;
     }
     setPartyGames((prev) => {
@@ -76,7 +76,7 @@ function PartyScreen(props: PartyScreenProps) {
         >
           ← Mese
         </button>
-        <h1>{partyGames ? partyGames.players.join(" · ") : "Loading..."}</h1>
+        <h1>{partyGames ? partyGames.players.join(" · ") : "Se încarcă..."}</h1>
       </header>
 
       <section className="setup-card party-games-card">
@@ -85,7 +85,7 @@ function PartyScreen(props: PartyScreenProps) {
           type="button"
           onClick={() => loadGame()}
         >
-          Joaca Noua
+          Joaca nouă
         </button>
 
         <ul className="player-list party-list">
