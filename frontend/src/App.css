@@ -508,7 +508,6 @@
 }
 
 .score-sheet-wrap {
-  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -517,7 +516,6 @@
 
 .score-sheet {
   width: 100%;
-  min-width: 560px;
   border-collapse: collapse;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
@@ -532,6 +530,9 @@
 }
 
 .score-sheet th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--surface-muted);
   color: var(--ink);
   font-size: 0.875rem;
@@ -762,7 +763,16 @@
   .score-sheet .score-input {
     min-height: 44px;
     padding-inline: 1px;
-    font-size: 0.9375rem;
+    font-size: 1rem;
+  }
+
+  .player-entry {
+    flex-direction: column;
+  }
+
+  .score-sheet .player-entry .score-input {
+    flex: none;
+    width: 100%;
   }
 
   .no-tricks-button {
