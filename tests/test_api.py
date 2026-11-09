@@ -345,3 +345,25 @@ def test_start_game_for_party_adds_second_game():
         {"game_id": first_game_id, "winner": None},
         {"game_id": second_game_id, "winner": None},
     ]
+
+
+def test_delete_game_route_deletes_game():
+    create_response = client.post("/parties", json={"players": ["A", "B", "C"]})
+    game_id = create_response.json()["game_id"]
+
+    response = client.delete(f"/games/{game_id}")
+    assert response.status_code == 204
+
+    get_response = client.get(f"/games/{game_id}")
+    assert get_response.status_code == 404
+
+
+def test_delete_party_route_deletes_party():
+    create_response = client.post("/parties", json={"players": ["A", "B", "C"]})
+    party_id = create_response.json()["party_id"]
+
+    response = client.delete(f"/parties/{party_id}")
+    assert response.status_code == 204
+
+    get_response = client.get(f"/parties/{party_id}")
+    assert get_response.status_code == 404

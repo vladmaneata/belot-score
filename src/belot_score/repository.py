@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from belot_score.db import (
@@ -231,3 +231,32 @@ def undo_last_hand(session: Session, game_id: int) -> None:
     for hp in hands_points:
         session.delete(hp)
     session.delete(hand_row)
+
+
+def delete_party(session: Session, party_id: int) -> None:
+    if session.get(PartyRow, party_id) is None:
+        raise PartyNotFoundError()
+    game_ids = session.scalars(
+        select(GameRow.id).where(GameRow.party_id == party_id)
+    ).all()
+    hands_ids = session.scalars(
+        select(HandRow.id).where(HandRow.game_id.in_(game_ids))
+    ).all()
+    session.execute(delete(HandPointRow).where(HandPointRow.hand_id.in_(hands_ids)))
+    session.execute(delete(HandRow).where(HandRow.game_id.in_(game_ids)))
+    session.execute(delete(GamePlayerRow).where(GamePlayerRow.game_id.in_(game_ids)))
+    session.execute(delete(GameRow).where(GameRow.party_id == party_id))
+    session.execute(delete(PartyPlayerRow).where(PartyPlayerRow.party_id == party_id))
+    session.execute(delete(PartyRow).where(PartyRow.id == party_id))
+
+
+def delete_game(session: Session, game_id: int) -> None:
+    if session.get(GameRow, game_id) is None:
+        raise GameNotFoundError()
+    hands_ids = session.scalars(
+        select(HandRow.id).where(HandRow.game_id == game_id)
+    ).all()
+    session.execute(delete(HandPointRow).where(HandPointRow.hand_id.in_(hands_ids)))
+    session.execute(delete(HandRow).where(HandRow.game_id == game_id))
+    session.execute(delete(GamePlayerRow).where(GamePlayerRow.game_id == game_id))
+    session.execute(delete(GameRow).where(GameRow.id == game_id))

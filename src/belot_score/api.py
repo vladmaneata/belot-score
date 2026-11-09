@@ -17,6 +17,8 @@ from belot_score.repository import (
     add_hand,
     create_game,
     create_party,
+    delete_game,
+    delete_party,
     get_parties,
     get_party,
     load_game,
@@ -189,3 +191,15 @@ def handle_undo(game_id: int, session: SessionDep) -> Game:
     undo_last_hand(session, game_id)
     session.commit()
     return load_game(session, game_id)
+
+
+@app.delete("/games/{game_id}", status_code=204)
+def delete_game_route(game_id: int, session: SessionDep) -> None:
+    delete_game(session, game_id)
+    session.commit()
+
+
+@app.delete("/parties/{party_id}", status_code=204)
+def delete_party_route(party_id: int, session: SessionDep) -> None:
+    delete_party(session, party_id)
+    session.commit()
