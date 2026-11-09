@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useCallback } from "react";
 import type { PartyGames } from "./types";
 import { fetchParty, createPartyGame, deleteGame } from "./api";
+import { useInitialLoad } from "./useInitialLoad";
 
 type PartyScreenProps = {
   partyId: number;
@@ -9,22 +10,19 @@ type PartyScreenProps = {
 };
 
 function PartyScreen(props: PartyScreenProps) {
-  const [partyGames, setPartyGames] = useState<PartyGames | null>(null);
+  const request = useCallback(() => fetchParty(props.partyId), [props.partyId]);
+  const {
+    data: partyGames,
+    setData: setPartyGames,
+    error: initialError,
+    networkError,
+    slow,
+    retry,
+  } = useInitialLoad<PartyGames>(
+    request,
+    "Nu s-au putut încărca partidele mesei",
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
-  useEffect(() => {
-    async function loadPartyGames() {
-      setLoadError(null);
-      const response = await fetchParty(props.partyId);
-      if (response.ok) {
-        const data: PartyGames = await response.json();
-        setPartyGames(data);
-        setLoadError(null);
-      } else {
-        setLoadError("Nu s-au putut încărca partidele mesei");
-      }
-    }
-    loadPartyGames();
-  }, [props.partyId]);
 
   async function loadGame(gameId?: number) {
     if (gameId !== undefined) {
@@ -55,13 +53,22 @@ function PartyScreen(props: PartyScreenProps) {
   }
 
   const games = partyGames?.games ?? [];
-  if (loadError) {
+  if (loadError || initialError) {
     return (
       <main className="app-shell setup-screen status-screen">
         <section className="setup-card status-card">
           <p className="form-error status-error" role="alert">
-            {loadError}
+            {loadError || initialError}
           </p>
+          {networkError && (
+            <button
+              className="button button-primary start-button"
+              type="button"
+              onClick={retry}
+            >
+              Reîncearcă
+            </button>
+          )}
         </section>
       </main>
     );
@@ -80,6 +87,17 @@ function PartyScreen(props: PartyScreenProps) {
       </header>
 
       <section className="setup-card party-games-card">
+        {!partyGames && (
+          <div role="status">
+            <span className="loading-spinner" aria-hidden="true" />
+            {slow && (
+              <p className="status-description">
+                Se pornește serverul… prima deschidere poate dura până la un
+                minut.
+              </p>
+            )}
+          </div>
+        )}
         <button
           className="button button-primary start-button"
           type="button"

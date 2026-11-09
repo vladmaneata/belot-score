@@ -1,40 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
 import { postHand, fetchGame, skipHand, penalize, undoLastHand } from "./api";
 import type { FormEvent } from "react";
 import { drowHand } from "./historyRows";
 import type { Game } from "./types";
+import { useInitialLoad } from "./useInitialLoad";
 type GameScreenProps = {
   gameId: number;
   onNewGame: () => void;
 };
 
 function GameScreen({ gameId, onNewGame }: GameScreenProps) {
-  const [game, setGame] = useState<Game | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const request = useCallback(() => fetchGame(gameId), [gameId]);
+  const clearError = useCallback(() => setError(null), []);
+  const {
+    data: game,
+    setData: setGame,
+    error: loadError,
+    networkError,
+    slow,
+    retry,
+  } = useInitialLoad<Game>(
+    request,
+    "Nu s-a putut încărca partida",
+    true,
+    clearError,
+  );
   const [points, setPoints] = useState<Record<string, string>>({});
   const [value, setValue] = useState("");
   const [noTricks, setNoTricks] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [askingPlayer, setAskingPlayer] = useState<string | null>(null);
   const valueInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    async function loadGame() {
-      setGame(null);
-      setLoadError(null);
-      const response = await fetchGame(gameId);
-      const data = await response.json();
-      if (!response.ok) {
-        setLoadError(data.detail);
-      } else {
-        setLoadError(null);
-        setError(null);
-        setGame(data);
-      }
-    }
-    loadGame();
-  }, [gameId]);
   if (game === null) {
     return (
       <main className="app-shell setup-screen status-screen">
@@ -60,6 +58,15 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
               <p className="form-error status-error" role="alert">
                 {loadError}
               </p>
+              {networkError && (
+                <button
+                  type="button"
+                  className="button button-secondary start-button"
+                  onClick={retry}
+                >
+                  Reîncearcă
+                </button>
+              )}
               <button
                 type="button"
                 className="button button-primary start-button"
@@ -75,6 +82,12 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
               <p className="status-description">
                 Se pregătește foaia de scor pentru masa ta.
               </p>
+              {slow && (
+                <p className="status-description">
+                  Se pornește serverul… prima deschidere poate dura până la un
+                  minut.
+                </p>
+              )}
             </div>
           )}
         </section>
