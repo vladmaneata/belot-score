@@ -24,7 +24,7 @@ function CreatePartyScreen({ onCreated, onCancel }: CreatePartyScreenProps) {
     setSeats(count);
     setError(null);
     if (count === 2) {
-      setPlayers(["Noi", "Voi"]);
+      setPlayers(["Voi", "Noi"]);
     } else {
       setPlayers(Array(count).fill(""));
     }
