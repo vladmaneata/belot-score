@@ -26,9 +26,30 @@ it("loads parties and opens the selected party", async () => {
 
   render(<PartiesScreen onOpenParty={onOpenParty} onNewParty={() => {}} />);
 
-  await user.click(await screen.findByRole("button", { name: /Ana · Ion/ }));
+  await user.click(await screen.findByRole("button", { name: /^Ana · Ion/ }));
 
   expect(onOpenParty).toHaveBeenCalledWith(12);
+});
+
+it("renders a separate visual-only delete button for each party", async () => {
+  vi.mocked(fetchParties).mockResolvedValue(
+    new Response(
+      JSON.stringify([
+        { party_id: 12, players: ["Ana", "Ion"], number_of_games: 2 },
+      ]),
+    ),
+  );
+  const onOpenParty = vi.fn();
+  const user = userEvent.setup();
+
+  render(<PartiesScreen onOpenParty={onOpenParty} onNewParty={() => {}} />);
+
+  const deleteButton = await screen.findByRole("button", {
+    name: "Șterge masa: Ana · Ion",
+  });
+  expect(deleteButton.getAttribute("type")).toBe("button");
+  await user.click(deleteButton);
+  expect(onOpenParty).not.toHaveBeenCalled();
 });
 
 it("shows an empty state when there are no parties", async () => {
