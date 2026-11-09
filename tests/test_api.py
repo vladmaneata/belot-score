@@ -91,13 +91,13 @@ def test_undo_without_history_returns_422():
     response = client.post(f"/games/{game_id}/undo")
 
     assert response.status_code == 422
-    assert response.json() == {"detail": "No hands to undo"}
+    assert response.json() == {"detail": "Nu există nicio mână de anulat"}
 
 
 def test_undo_nonexistent_game_returns_404():
     response = client.post("/games/99999/undo")
     assert response.status_code == 404
-    assert response.json() == {"detail": "Game not found"}
+    assert response.json() == {"detail": "Partida nu a fost găsită"}
 
 
 def test_play_hand_updates_scores():
@@ -256,7 +256,7 @@ def test_skip_hand_for_nonexistent_game_returns_404():
     response = client.post("/games/99999/skip")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Game not found"
+    assert response.json()["detail"] == "Partida nu a fost găsită"
 
 
 def test_skip_hand_after_winner_returns_409():
@@ -275,7 +275,7 @@ def test_skip_hand_after_winner_returns_409():
     response = client.post(f"/games/{game_id}/skip")
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Game is already over"
+    assert response.json()["detail"] == "Partida s-a încheiat deja"
 
 
 def test_get_parties_returns_all_parties():
@@ -322,13 +322,13 @@ def test_start_game_for_party_returns_game_id():
 def test_start_game_for_nonexistent_party_returns_404():
     response = client.post("/parties/99999/games")
     assert response.status_code == 404
-    assert response.json()["detail"] == "Party not found"
+    assert response.json()["detail"] == "Masa nu a fost găsită"
 
 
 def test_get_nonexistent_party_returns_404():
     response = client.get("/parties/99999")
     assert response.status_code == 404
-    assert response.json()["detail"] == "Party not found"
+    assert response.json()["detail"] == "Masa nu a fost găsită"
 
 
 def test_start_game_for_party_adds_second_game():

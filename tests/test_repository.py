@@ -249,7 +249,7 @@ def test_undo_without_history_raises(session):
     game_id = make_game(session, ["Ion", "Ana", "Vlad"])
     session.commit()
 
-    with pytest.raises(ValueError, match="No hands to undo"):
+    with pytest.raises(ValueError, match="Nu există nicio mână de anulat"):
         undo_last_hand(session, game_id)
 
 

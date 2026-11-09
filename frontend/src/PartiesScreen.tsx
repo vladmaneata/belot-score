@@ -19,7 +19,7 @@ function PartiesScreen(props: PartiesScreenProps) {
         setParties(data);
         setLoadError(null);
       } else {
-        setLoadError("Failed to load parties");
+        setLoadError("Nu s-au putut încărca mesele");
       }
     }
     loadParties();
@@ -27,7 +27,7 @@ function PartiesScreen(props: PartiesScreenProps) {
   async function deleteSelectedParty(partyId: number) {
     const response = await deleteParty(partyId);
     if (!response.ok) {
-      setLoadError("Failed to delete party");
+      setLoadError("Nu s-a putut șterge masa");
       return;
     }
     setParties((prev) => prev?.filter((p) => p.party_id !== partyId) ?? null);
@@ -48,7 +48,7 @@ function PartiesScreen(props: PartiesScreenProps) {
       <main className="app-shell setup-screen status-screen">
         <section className="setup-card status-card" role="status">
           <span className="loading-spinner" aria-hidden="true" />
-          <h2>Loading parties...</h2>
+          <h2>Se încarcă mesele...</h2>
         </section>
       </main>
     );

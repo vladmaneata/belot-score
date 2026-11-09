@@ -39,12 +39,14 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
     return (
       <main className="app-shell setup-screen status-screen">
         <header className="screen-heading">
-          <p className="eyebrow">Scorekeeping for the table</p>
-          <h1>Belot score</h1>
+          <p className="eyebrow">Ține scorul la masă</p>
+          <h1>Scor Belot</h1>
         </header>
         <section
           className="setup-card status-card"
-          aria-label={loadError ? "Game unavailable" : "Loading game"}
+          aria-label={
+            loadError ? "Partida nu este disponibilă" : "Se încarcă partida"
+          }
         >
           {loadError ? (
             <>
@@ -54,7 +56,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
               >
                 !
               </span>
-              <h2>Unable to load game</h2>
+              <h2>Nu s-a putut încărca partida</h2>
               <p className="form-error status-error" role="alert">
                 {loadError}
               </p>
@@ -69,9 +71,9 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           ) : (
             <div role="status" aria-live="polite">
               <span className="loading-spinner" aria-hidden="true" />
-              <h2>Loading game...</h2>
+              <h2>Se încarcă partida...</h2>
               <p className="status-description">
-                Getting the score sheet ready for your table.
+                Se pregătește foaia de scor pentru masa ta.
               </p>
             </div>
           )}
@@ -167,11 +169,11 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
   }
   async function submitHand(declarer: string | null) {
     if (!declarer) {
-      setError("No declarer found");
+      setError("Nu a fost identificat jucătorul care a făcut joaca");
       return;
     }
     if (!game) {
-      setError("Game not loaded");
+      setError("Partida nu este încărcată");
       return;
     }
     const declarerScore = declarerPoints(value, points, declarer);
@@ -199,8 +201,8 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
           ← Înapoi la masă
         </button>
         <div>
-          <p className="eyebrow">Current game</p>
-          <h1>Game {gameId}</h1>
+          <p className="eyebrow">Partida curentă</p>
+          <h1>Partida {gameId}</h1>
         </div>
       </header>
       <form onSubmit={handleSubmit}>
@@ -230,7 +232,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                       className="winner-cell"
                       colSpan={game.players.length + 1}
                     >
-                      Winner: {game.winner.name}
+                      Câștigător: {game.winner.name}
                     </td>
                   </tr>
                   <tr>
@@ -243,7 +245,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                         type="button"
                         onClick={onNewGame}
                       >
-                        Inapoi la masa
+                        Înapoi la masă
                       </button>
                     </td>
                   </tr>
@@ -262,7 +264,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                       <div className="player-entry">
                         <input
                           className="score-input"
-                          aria-label={`${player.name} score`}
+                          aria-label={`Scor ${player.name}`}
                           type="number"
                           value={
                             noTricks.includes(player.name)
@@ -289,8 +291,8 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                             aria-pressed={noTricks.includes(player.name)}
                             aria-label={
                               noTricks.includes(player.name)
-                                ? `Undo No Tricks for ${player.name}`
-                                : `Mark ${player.name} as No Tricks`
+                                ? `Anulează marcarea lui ${player.name} fără nicio levată`
+                                : `Marchează ${player.name} fără nicio levată`
                             }
                             onClick={() => toggleNoTrick(player.name)}
                           >
@@ -299,8 +301,8 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                           <button
                             className="button penalty-button"
                             type="button"
-                            aria-label="Penalty"
-                            title="Penalty"
+                            aria-label="Penalizare"
+                            title="Penalizare"
                             onClick={() => handlePenalize(player.name)}
                           >
                             <svg
@@ -329,7 +331,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                     <input
                       className="score-input hand-input"
                       ref={valueInputRef}
-                      aria-label="Hand value"
+                      aria-label="Valoarea mâinii"
                       autoFocus
                       type="number"
                       value={value}
@@ -343,7 +345,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
         </div>
         {!game.winner && (
           <p className="dealer-label">
-            Dealer: <strong>{dealer}</strong>
+            Împarte: <strong>{dealer}</strong>
           </p>
         )}
         {!game.winner && (
@@ -352,22 +354,22 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
               className="button button-primary submit-button"
               type="submit"
             >
-              Submit hand
+              Înregistrează mâna
             </button>
             <button
               className="button button-secondary skip-button"
               type="button"
-              aria-label="Skip hand"
+              aria-label="Treci peste mână"
               onClick={handleSkip}
             >
-              Skip
+              Pas
             </button>
             <button
               className="button button-secondary undo-hand-button"
               type="button"
               onClick={handleUndo}
             >
-              Undo last hand
+              Anulează ultima mână
             </button>
           </div>
         )}

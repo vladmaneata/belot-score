@@ -193,9 +193,9 @@ def load_game(session: Session, game_id: int) -> Game:
         }
         if row.kind == "hand":
             if row.value is None:
-                raise ValueError("Hand value cannot be None")
+                raise ValueError("Valoarea mâinii nu poate lipsi")
             if row.declarer is None:
-                raise ValueError("Hand declarer cannot be None")
+                raise ValueError("Jucătorul care a făcut joaca nu poate lipsi")
             hand = Hand(
                 value=row.value,
                 declarer=row.declarer,
@@ -207,10 +207,10 @@ def load_game(session: Session, game_id: int) -> Game:
             game.skip_hand()
         elif row.kind == "penalty":
             if row.penalized_player is None:
-                raise ValueError("Penalized player cannot be None")
+                raise ValueError("Jucătorul penalizat nu poate lipsi")
             game.penalize(row.penalized_player)
         else:
-            raise ValueError(f"Unknown hand kind: {row.kind}")
+            raise ValueError(f"Tip de mână necunoscut: {row.kind}")
     return game
 
 
@@ -224,7 +224,7 @@ def undo_last_hand(session: Session, game_id: int) -> None:
         .order_by(HandRow.position.desc())
     ).first()
     if hand_row is None:
-        raise ValueError("No hands to undo")
+        raise ValueError("Nu există nicio mână de anulat")
     hands_points = session.scalars(
         select(HandPointRow).where(HandPointRow.hand_id == hand_row.id)
     ).all()

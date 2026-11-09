@@ -72,5 +72,5 @@ it("shows an error when the party list cannot be loaded", async () => {
 
   render(<PartiesScreen onOpenParty={() => {}} onNewParty={() => {}} />);
 
-  expect(await screen.findByText("Failed to load parties")).toBeTruthy();
+  expect(await screen.findByText("Nu s-au putut încărca mesele")).toBeTruthy();
 });

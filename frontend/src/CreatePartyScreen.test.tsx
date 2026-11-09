@@ -22,20 +22,20 @@ it("creates a party with the entered player names", async () => {
 
   render(<CreatePartyScreen onCreated={onCreated} onCancel={() => {}} />);
 
-  await user.click(screen.getByRole("button", { name: "3 seats" }));
+  await user.click(screen.getByRole("button", { name: "3 locuri" }));
   await user.type(
-    screen.getByRole("textbox", { name: "Player 1 name" }),
+    screen.getByRole("textbox", { name: "Numele jucătorului 1" }),
     "Ana",
   );
   await user.type(
-    screen.getByRole("textbox", { name: "Player 2 name" }),
+    screen.getByRole("textbox", { name: "Numele jucătorului 2" }),
     "Ion",
   );
   await user.type(
-    screen.getByRole("textbox", { name: "Player 3 name" }),
+    screen.getByRole("textbox", { name: "Numele jucătorului 3" }),
     "Mihai",
   );
-  await user.click(screen.getByRole("button", { name: "Start Party" }));
+  await user.click(screen.getByRole("button", { name: "Începe masa" }));
 
   expect(createParty).toHaveBeenCalledWith(["Ana", "Ion", "Mihai"]);
   expect(onCreated).toHaveBeenCalledWith(5, 8);
@@ -51,7 +51,7 @@ it("shows the server error when party creation fails", async () => {
 
   render(<CreatePartyScreen onCreated={() => {}} onCancel={() => {}} />);
 
-  await user.click(screen.getByRole("button", { name: "Start Party" }));
+  await user.click(screen.getByRole("button", { name: "Începe masa" }));
 
   expect(await screen.findByText("Player names are required")).toBeTruthy();
 });
