@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { fetchParties } from "./api";
+import { deleteParty, fetchParties } from "./api";
 import PartiesScreen from "./PartiesScreen";
 
 vi.mock("./api");
@@ -31,7 +31,7 @@ it("loads parties and opens the selected party", async () => {
   expect(onOpenParty).toHaveBeenCalledWith(12);
 });
 
-it("renders a separate visual-only delete button for each party", async () => {
+it("deletes the selected party and removes it from the list", async () => {
   vi.mocked(fetchParties).mockResolvedValue(
     new Response(
       JSON.stringify([
@@ -39,6 +39,7 @@ it("renders a separate visual-only delete button for each party", async () => {
       ]),
     ),
   );
+  vi.mocked(deleteParty).mockResolvedValue(new Response(null, { status: 204 }));
   const onOpenParty = vi.fn();
   const user = userEvent.setup();
 
@@ -49,6 +50,10 @@ it("renders a separate visual-only delete button for each party", async () => {
   });
   expect(deleteButton.getAttribute("type")).toBe("button");
   await user.click(deleteButton);
+  expect(deleteParty).toHaveBeenCalledWith(12);
+  await waitFor(() => {
+    expect(screen.queryByRole("button", { name: /^Ana · Ion/ })).toBeNull();
+  });
   expect(onOpenParty).not.toHaveBeenCalled();
 });
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { PartyGames } from "./types";
-import { fetchParty, createPartyGame } from "./api";
+import { fetchParty, createPartyGame, deleteGame } from "./api";
 
 type PartyScreenProps = {
   partyId: number;
@@ -38,6 +38,20 @@ function PartyScreen(props: PartyScreenProps) {
     } else {
       setLoadError("Failed to create new game");
     }
+  }
+  async function deleteSelectedGame(gameId: number) {
+    const response = await deleteGame(gameId);
+    if (!response.ok) {
+      setLoadError("Failed to delete game");
+      return;
+    }
+    setPartyGames((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        games: prev.games.filter((g) => g.game_id !== gameId),
+      };
+    });
   }
 
   const games = partyGames?.games ?? [];
@@ -91,6 +105,9 @@ function PartyScreen(props: PartyScreenProps) {
                 className="button party-delete-button"
                 type="button"
                 aria-label={`Șterge partida ${index + 1}`}
+                onClick={() => {
+                  deleteSelectedGame(game.game_id);
+                }}
               >
                 Șterge
               </button>
