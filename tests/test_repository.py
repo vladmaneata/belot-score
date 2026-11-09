@@ -1,12 +1,15 @@
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from belot_score.db import (
     Base,
+    GamePlayerRow,
+    GameRow,
     HandPointRow,
     HandRow,
     PartyPlayerRow,
+    PartyRow,
 )
 from belot_score.game import Hand
 from belot_score.repository import (
@@ -14,6 +17,8 @@ from belot_score.repository import (
     add_hand,
     create_game,
     create_party,
+    delete_game,
+    delete_party,
     get_parties,
     load_game,
     penalize,
@@ -246,3 +251,57 @@ def test_undo_without_history_raises(session):
 
     with pytest.raises(ValueError, match="No hands to undo"):
         undo_last_hand(session, game_id)
+
+
+def test_delete_party_deletes_all_related_rows(session):
+    party_id = create_party(session, ["Ion", "Ana", "Vlad"])
+    game_id = create_game(session, party_id)
+    hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
+    add_hand(session, game_id, hand)
+    session.flush()  # Ensure hand.id is populated
+    session.commit()
+
+    delete_party(session, party_id)
+    session.commit()
+
+    for row_type in [
+        PartyRow,
+        PartyPlayerRow,
+        GameRow,
+        GamePlayerRow,
+        HandRow,
+        HandPointRow,
+    ]:
+        count = session.scalar(select(func.count()).select_from(row_type))
+        assert count == 0, row_type.__tablename__
+
+
+def test_delete_game_keeps_the_other_game(session):
+    party_id = create_party(session, ["Ion", "Ana", "Vlad"])
+    deleted_id = create_game(session, party_id)
+    kept_id = create_game(session, party_id)
+    hand = Hand(declarer="Vlad", value=16, no_tricks=set(), others={"Ana": 5, "Ion": 7})
+    add_hand(session, deleted_id, hand)
+    add_hand(session, kept_id, hand)
+
+    delete_game(session, deleted_id)
+
+    def count(row_type, *conditions):
+        return session.scalar(
+            select(func.count()).select_from(row_type).where(*conditions)
+        )
+
+    # The deleted game and everything that belonged to it are gone
+    assert session.get(GameRow, deleted_id) is None
+    assert count(GamePlayerRow, GamePlayerRow.game_id == deleted_id) == 0
+    assert count(HandRow, HandRow.game_id == deleted_id) == 0
+
+    # The other game is untouched
+    assert count(GamePlayerRow, GamePlayerRow.game_id == kept_id) == 3
+    assert count(HandRow, HandRow.game_id == kept_id) == 1
+
+    # Only the kept hand's points are left (Ana and Ion), so no orphans
+    assert count(HandPointRow) == 2
+
+    # The party is still there
+    assert session.get(PartyRow, party_id) is not None

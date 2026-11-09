@@ -76,7 +76,7 @@ function PartyScreen(props: PartyScreenProps) {
 
         <ul className="player-list party-list">
           {games.map((game, index) => (
-            <li key={game.game_id}>
+            <li className="party-list-item" key={game.game_id}>
               <button
                 className="button button-secondary party-row"
                 type="button"
@@ -86,6 +86,13 @@ function PartyScreen(props: PartyScreenProps) {
                 <small>
                   {game.winner ? `Câștigă: ${game.winner}` : "În desfășurare"}
                 </small>
+              </button>
+              <button
+                className="button party-delete-button"
+                type="button"
+                aria-label={`Șterge partida ${index + 1}`}
+              >
+                Șterge
               </button>
             </li>
           ))}

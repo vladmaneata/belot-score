@@ -430,6 +430,29 @@
   margin-top: 0;
 }
 
+.party-list-item {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.party-list-item .party-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.party-delete-button {
+  flex: 0 0 auto;
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+.party-delete-button:hover {
+  background: var(--danger-soft);
+}
+
 .party-row {
   width: 100%;
   min-height: 60px;

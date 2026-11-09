@@ -60,7 +60,7 @@ function PartiesScreen(props: PartiesScreenProps) {
 
       <ul className="player-list party-list">
         {parties.map((party) => (
-          <li key={party.party_id}>
+          <li className="party-list-item" key={party.party_id}>
             <button
               className="button button-secondary party-row"
               type="button"
@@ -71,6 +71,13 @@ function PartiesScreen(props: PartiesScreenProps) {
                 {party.number_of_games}{" "}
                 {party.number_of_games === 1 ? "partidă" : "partide"}
               </small>
+            </button>
+            <button
+              className="button party-delete-button"
+              type="button"
+              aria-label={`Șterge masa: ${party.players.join(" · ")}`}
+            >
+              Șterge
             </button>
           </li>
         ))}

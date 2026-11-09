@@ -41,6 +41,35 @@ it("shows the party games and opens a selected game", async () => {
   expect(onOpenGame).toHaveBeenCalledWith(21);
 });
 
+it("renders a separate visual-only delete button for each game", async () => {
+  vi.mocked(fetchParty).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        party_id: 4,
+        players: ["Ana", "Ion"],
+        games: [
+          { game_id: 21, winner: null },
+          { game_id: 22, winner: "Ana" },
+        ],
+      }),
+    ),
+  );
+  const onOpenGame = vi.fn();
+  const user = userEvent.setup();
+
+  render(<PartyScreen partyId={4} onOpenGame={onOpenGame} onBack={() => {}} />);
+
+  const deleteButton = await screen.findByRole("button", {
+    name: "Șterge partida 1",
+  });
+  expect(
+    screen.getAllByRole("button", { name: /^Șterge partida/ }),
+  ).toHaveLength(2);
+  expect(deleteButton.getAttribute("type")).toBe("button");
+  await user.click(deleteButton);
+  expect(onOpenGame).not.toHaveBeenCalled();
+});
+
 it("returns to the party list", async () => {
   vi.mocked(fetchParty).mockReturnValue(new Promise<Response>(() => {}));
   const onBack = vi.fn();
