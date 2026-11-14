@@ -253,20 +253,22 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                       className="new-game-cell"
                       colSpan={game.players.length + 1}
                     >
-                      <button
-                        className="button button-secondary"
-                        type="button"
-                        onClick={onNewGame}
-                      >
-                        Înapoi la masă
-                      </button>
-                      <button
-                        className="button button-secondary undo-hand-button"
-                        type="button"
-                        onClick={handleUndo}
-                      >
-                        Anulează ultima mână
-                      </button>
+                      <div className="button-row">
+                        <button
+                          className="button button-secondary"
+                          type="button"
+                          onClick={onNewGame}
+                        >
+                          Înapoi la masă
+                        </button>
+                        <button
+                          className="button button-secondary undo-hand-button"
+                          type="button"
+                          onClick={handleUndo}
+                        >
+                          Anulează ultima mână
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 </>
@@ -301,7 +303,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                           placeholder={
                             declarer === player.name
                               ? declarerScore?.toString()
-                              : ""
+                              : player.name
                           }
                         />
                         <div className="player-controls">
