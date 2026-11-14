@@ -260,6 +260,13 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
                       >
                         Înapoi la masă
                       </button>
+                      <button
+                        className="button button-secondary undo-hand-button"
+                        type="button"
+                        onClick={handleUndo}
+                      >
+                        Anulează ultima mână
+                      </button>
                     </td>
                   </tr>
                 </>
