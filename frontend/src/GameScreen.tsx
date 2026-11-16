@@ -289,6 +289,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
                           className="score-input"
                           aria-label={`Scor ${player.name}`}
                           type="number"
+                          inputMode="numeric"
                           value={
                             noTricks.includes(player.name)
                               ? "-10"
