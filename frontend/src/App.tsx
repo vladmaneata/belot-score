@@ -53,7 +53,7 @@ function App() {
       <GameScreen
         gameId={gameId}
         onNewGame={() => setGameId(null)}
-        game_number={gameNumber}
+        game_number={gameNumber ?? undefined}
       />
     );
   }

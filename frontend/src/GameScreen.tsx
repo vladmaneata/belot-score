@@ -7,7 +7,7 @@ import type { Game } from "./types";
 import { useInitialLoad } from "./useInitialLoad";
 type GameScreenProps = {
   gameId: number;
-  game_number: number;
+  game_number?: number;
   onNewGame: () => void;
 };
 
@@ -216,7 +216,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
         </button>
         <div>
           <p className="eyebrow">Partida curentă</p>
-          <h1>Partida {game_number}</h1>
+          {game_number !== undefined && <h1>Partida {game_number}</h1>}
         </div>
       </header>
       <form onSubmit={handleSubmit}>
