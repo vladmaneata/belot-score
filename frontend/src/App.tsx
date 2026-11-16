@@ -13,7 +13,7 @@ function App() {
     parseGameId(window.location.hash),
   );
   const [creatingParty, setCreatingParty] = useState(false);
-  const [gameNumber, setGameNumber] = useState<number>(null);
+  const [gameNumber, setGameNumber] = useState<number | null>(null);
 
   // The address follows the state
   useEffect(() => {

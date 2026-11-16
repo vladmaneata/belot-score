@@ -38,7 +38,7 @@ it("shows the party games and opens a selected game", async () => {
   expect(screen.getByRole("heading", { name: "Ana · Ion" })).toBeTruthy();
   expect(screen.getByText("În desfășurare")).toBeTruthy();
   expect(screen.getByText("Câștigă: Ana")).toBeTruthy();
-  expect(onOpenGame).toHaveBeenCalledWith(21);
+  expect(onOpenGame).toHaveBeenCalledWith(21, 1);
 });
 
 it("deletes the selected game and removes it from the list", async () => {
@@ -89,7 +89,18 @@ it("returns to the party list", async () => {
 });
 
 it("creates and opens a new game in the party", async () => {
-  vi.mocked(fetchParty).mockReturnValue(new Promise<Response>(() => {}));
+  vi.mocked(fetchParty).mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        party_id: 4,
+        players: ["Ana", "Ion"],
+        games: [
+          { game_id: 21, winner: null },
+          { game_id: 22, winner: "Ana" },
+        ],
+      }),
+    ),
+  );
   vi.mocked(createPartyGame).mockResolvedValue(
     new Response(JSON.stringify({ game_id: 23 })),
   );
@@ -98,10 +109,10 @@ it("creates and opens a new game in the party", async () => {
 
   render(<PartyScreen partyId={4} onOpenGame={onOpenGame} onBack={() => {}} />);
 
-  await user.click(screen.getByRole("button", { name: "Joaca nouă" }));
+  await user.click(await screen.findByRole("button", { name: "Joaca nouă" }));
 
   expect(createPartyGame).toHaveBeenCalledWith(4);
-  expect(onOpenGame).toHaveBeenCalledWith(23);
+  expect(onOpenGame).toHaveBeenCalledWith(23, 3);
 });
 
 it("shows an error when party details cannot be loaded", async () => {
