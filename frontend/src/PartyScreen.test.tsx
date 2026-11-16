@@ -35,7 +35,7 @@ it("shows the party games and opens a selected game", async () => {
 
   await user.click(await screen.findByRole("button", { name: /Partida 1/ }));
 
-  expect(screen.getByRole("heading", { name: "Ana · Ion" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Ana: 1 · Ion: 0" })).toBeTruthy();
   expect(screen.getByText("În desfășurare")).toBeTruthy();
   expect(screen.getByText("Câștigă: Ana")).toBeTruthy();
   expect(onOpenGame).toHaveBeenCalledWith(21, 1);

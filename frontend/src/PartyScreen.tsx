@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import type { PartyGames } from "./types";
 import { fetchParty, createPartyGame, deleteGame } from "./api";
 import { useInitialLoad } from "./useInitialLoad";
+import { countScore } from "./CountPartyScore";
 
 type PartyScreenProps = {
   partyId: number;
@@ -51,7 +52,7 @@ function PartyScreen(props: PartyScreenProps) {
       };
     });
   }
-
+  const scores = countScore({ partyGames });
   const games = partyGames?.games ?? [];
   if (loadError || initialError) {
     return (
@@ -83,7 +84,13 @@ function PartyScreen(props: PartyScreenProps) {
         >
           ← Mese
         </button>
-        <h1>{partyGames ? partyGames.players.join(" · ") : "Se încarcă..."}</h1>
+        <h1>
+          {scores
+            ? Object.entries(scores)
+                .map(([name, score]) => `${name}: ${score}`)
+                .join(" · ")
+            : "Se încarcă..."}
+        </h1>
       </header>
 
       <section className="setup-card party-games-card">

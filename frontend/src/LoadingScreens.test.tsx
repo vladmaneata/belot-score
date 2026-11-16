@@ -28,7 +28,7 @@ const cases = [
       <PartyScreen partyId={4} onOpenGame={() => {}} onBack={() => {}} />
     ),
     response: { party_id: 4, players: ["Ana", "Ion"], games: [] },
-    loaded: "Ana · Ion",
+    loaded: "Ana: 0 · Ion: 0",
   },
   {
     name: "game",
@@ -122,7 +122,7 @@ it("ignores an older party request after navigating to another party", async () 
     <PartyScreen partyId={4} onOpenGame={() => {}} onBack={() => {}} />,
   );
   rerender(<PartyScreen partyId={5} onOpenGame={() => {}} onBack={() => {}} />);
-  expect(await screen.findByText("Nou")).toBeTruthy();
+  expect(await screen.findByText("Nou: 0")).toBeTruthy();
   await act(async () =>
     resolveFirst(
       new Response(
@@ -130,8 +130,8 @@ it("ignores an older party request after navigating to another party", async () 
       ),
     ),
   );
-  expect(screen.queryByText("Vechi")).toBeNull();
-  expect(screen.getByText("Nou")).toBeTruthy();
+  expect(screen.queryByText("Vechi: 0")).toBeNull();
+  expect(screen.getByText("Nou: 0")).toBeTruthy();
 });
 
 it("clears the previous party while loading a different party", async () => {
@@ -145,8 +145,8 @@ it("clears the previous party while loading a different party", async () => {
   const { rerender } = render(
     <PartyScreen partyId={4} onOpenGame={() => {}} onBack={() => {}} />,
   );
-  expect(await screen.findByText("Vechi")).toBeTruthy();
+  expect(await screen.findByText("Vechi: 0")).toBeTruthy();
   rerender(<PartyScreen partyId={5} onOpenGame={() => {}} onBack={() => {}} />);
-  expect(screen.queryByText("Vechi")).toBeNull();
+  expect(screen.queryByText("Vechi: 0")).toBeNull();
   expect(screen.getByRole("status")).toBeTruthy();
 });
