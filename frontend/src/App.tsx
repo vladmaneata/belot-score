@@ -13,6 +13,7 @@ function App() {
     parseGameId(window.location.hash),
   );
   const [creatingParty, setCreatingParty] = useState(false);
+  const [gameNumber, setGameNumber] = useState<number>(null);
 
   // The address follows the state
   useEffect(() => {
@@ -48,13 +49,22 @@ function App() {
     );
   }
   if (partyId !== null && gameId !== null) {
-    return <GameScreen gameId={gameId} onNewGame={() => setGameId(null)} />;
+    return (
+      <GameScreen
+        gameId={gameId}
+        onNewGame={() => setGameId(null)}
+        game_number={gameNumber}
+      />
+    );
   }
   if (partyId !== null) {
     return (
       <PartyScreen
         partyId={partyId}
-        onOpenGame={setGameId}
+        onOpenGame={(id, game_number) => {
+          setGameId(id);
+          setGameNumber(game_number);
+        }}
         onBack={() => setPartyId(null)}
       />
     );

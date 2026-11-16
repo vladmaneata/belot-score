@@ -5,7 +5,7 @@ import { useInitialLoad } from "./useInitialLoad";
 
 type PartyScreenProps = {
   partyId: number;
-  onOpenGame: (gameId: number) => void;
+  onOpenGame: (gameId: number, game_number: number) => void;
   onBack: () => void;
 };
 
@@ -24,15 +24,15 @@ function PartyScreen(props: PartyScreenProps) {
   );
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  async function loadGame(gameId?: number) {
+  async function loadGame(game_number: number, gameId?: number) {
     if (gameId !== undefined) {
-      props.onOpenGame(gameId);
+      props.onOpenGame(gameId, 1);
       return;
     }
     const response = await createPartyGame(props.partyId);
     if (response.ok) {
       const data = await response.json();
-      props.onOpenGame(data.game_id);
+      props.onOpenGame(data.game_id, game_number);
     } else {
       setLoadError("Nu s-a putut crea o partidă nouă");
     }
@@ -101,7 +101,7 @@ function PartyScreen(props: PartyScreenProps) {
         <button
           className="button button-primary start-button"
           type="button"
-          onClick={() => loadGame()}
+          onClick={() => loadGame(games.length + 1)}
         >
           Joaca nouă
         </button>
@@ -112,7 +112,7 @@ function PartyScreen(props: PartyScreenProps) {
               <button
                 className="button button-secondary party-row"
                 type="button"
-                onClick={() => props.onOpenGame(game.game_id)}
+                onClick={() => props.onOpenGame(game.game_id, index + 1)}
               >
                 <span>Partida {index + 1}</span>
                 <small>

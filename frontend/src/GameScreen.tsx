@@ -7,10 +7,11 @@ import type { Game } from "./types";
 import { useInitialLoad } from "./useInitialLoad";
 type GameScreenProps = {
   gameId: number;
+  game_number: number;
   onNewGame: () => void;
 };
 
-function GameScreen({ gameId, onNewGame }: GameScreenProps) {
+function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const request = useCallback(() => fetchGame(gameId), [gameId]);
   const clearError = useCallback(() => setError(null), []);
@@ -215,7 +216,7 @@ function GameScreen({ gameId, onNewGame }: GameScreenProps) {
         </button>
         <div>
           <p className="eyebrow">Partida curentă</p>
-          <h1>Partida {gameId}</h1>
+          <h1>Partida {game_number}</h1>
         </div>
       </header>
       <form onSubmit={handleSubmit}>
