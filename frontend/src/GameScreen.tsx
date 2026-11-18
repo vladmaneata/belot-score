@@ -215,7 +215,6 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       return;
     } else {
       sendHand(declarer, noTricks);
-      setTakePoints(null);
     }
   }
   const names = game.players.map((player) => player.name);
