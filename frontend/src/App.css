@@ -788,7 +788,17 @@
   .score-sheet th {
     font-size: 0.75rem;
   }
-
+  .player-controls {
+    width: 100%;
+    gap: 2px;
+  }
+  
+  .player-controls .button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 4px 0;
+  }
   .bolt-count {
     font-size: 0.625rem;
   }
