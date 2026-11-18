@@ -32,6 +32,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
   const [value, setValue] = useState("");
   const [noTricks, setNoTricks] = useState<string[]>([]);
   const [askingPlayer, setAskingPlayer] = useState<string | null>(null);
+  const [takePoints, setTakePoints] = useState(false);
   const valueInputRef = useRef<HTMLInputElement>(null);
 
   if (game === null) {
@@ -94,6 +95,23 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
         </section>
       </main>
     );
+  }
+  function takeTheRest(name: string) {
+    if (emptyCount !== 2 || points[name]) return;
+    const sum = Object.entries(points)
+      .filter(([player]) => player !== name)
+      .reduce((total, [, v]) => total + (parseInt(v, 10) || 0), 0);
+    const rest = Math.max((parseInt(value, 10) || 0) - sum, 0);
+
+    const newPoints = { ...points, [name]: String(rest) };
+    setPoints(newPoints);
+    setTakePoints(true);
+  }
+  function placeholderFor(name: string) {
+    if (declarer !== name) return name;
+    if (declarerScore === null || Number.isNaN(declarerScore)) return name;
+    if (takePoints) return "BT";
+    return declarerScore.toString();
   }
   function toggleNoTrick(name: string) {
     if (noTricks.includes(name)) {
@@ -179,11 +197,12 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       setValue("");
       setNoTricks([]);
       setPoints({});
+      setTakePoints(false);
     }
   }
   async function submitHand(declarer: string | null) {
     if (!declarer) {
-      setError("Nu a fost identificat jucătorul care a făcut joaca");
+      setError("Nu a fost identificat jucătorul care a jucat");
       return;
     }
     if (!game) {
@@ -191,14 +210,16 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       return;
     }
     const declarerScore = declarerPoints(value, points, declarer);
-    if (declarerScore === 0) {
+    if (declarerScore === 0 && !takePoints) {
       setAskingPlayer(declarer);
       return;
     } else {
       sendHand(declarer, noTricks);
+      setTakePoints(null);
     }
   }
   const names = game.players.map((player) => player.name);
+  const emptyCount = names.filter((n) => !points[n]).length;
   const declarer = findDeclarer(names, points);
   const dealer = names[game.history.length % names.length];
   const declarerScore = declarer
@@ -302,11 +323,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
                               [player.name]: e.target.value,
                             })
                           }
-                          placeholder={
-                            declarer === player.name
-                              ? declarerScore?.toString()
-                              : player.name
-                          }
+                          placeholder={placeholderFor(player.name)}
                         />
                         <div className="player-controls">
                           <button
@@ -345,6 +362,29 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
                                 rx="2"
                                 transform="rotate(12 12 12)"
                               />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="button rest-button"
+                            aria-label="Ia restul punctelor"
+                            title="Ia restul punctelor"
+                            disabled={emptyCount !== 2 || !!points[player.name]}
+                            onClick={() => takeTheRest(player.name)}
+                          >
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path d="M18 5H6l7 7-7 7h12" />
                             </svg>
                           </button>
                         </div>

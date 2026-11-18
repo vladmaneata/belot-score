@@ -638,7 +638,31 @@
   color: var(--ink);
   font-size: 0.75rem;
 }
+.rest-button {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 32px;
+  min-height: 32px;
+  border-color: var(--line);
+  border-radius: 8px;
+  padding: 4px 1px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.rest-button:hover {
+  border-color: var(--accent);
+}
 
+.rest-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.rest-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .no-tricks-button[aria-pressed="true"] {
   border-color: var(--danger);
   background: var(--danger-soft);
@@ -794,6 +818,10 @@
 
   .no-tricks-button {
     font-size: 0.6875rem;
+  }
+  .player-controls .button {
+    flex: 1 1 0;
+    width: auto;
   }
 }
 
