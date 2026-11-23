@@ -15,6 +15,7 @@ from belot_score.repository import (
     GameNotFoundError,
     PartyNotFoundError,
     PartySummary,
+    add_blind_hand,
     add_hand,
     create_game,
     create_party,
@@ -171,6 +172,25 @@ def play_hand(
     )
     game.play_hand(hand)
     add_hand(session, game_id, hand)
+    session.commit()
+    return game
+
+
+@app.post("/games/{game_id}/blind-hands")
+def play_blind_hand(
+    game_id: int,
+    request: HandRequest,
+    session: SessionDep,
+) -> Game:
+    game = load_game(session, game_id)
+    hand = Hand(
+        value=request.value,
+        declarer=request.declarer,
+        no_tricks=set(request.no_tricks),
+        others=request.others,
+    )
+    game.play_blind_hand(hand)
+    add_blind_hand(session, game_id, hand)
     session.commit()
     return game
 

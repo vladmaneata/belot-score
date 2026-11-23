@@ -61,6 +61,27 @@ def test_create_game_returns_party_and_game_id():
     assert "game_id" in data
 
 
+def play_normal_hands(game_id, count):
+    hand = {
+        "value": 16,
+        "declarer": "A",
+        "no_tricks": [],
+        "others": {"B": 0},
+    }
+    for _ in range(count):
+        response = client.post(f"/games/{game_id}/hands", json=hand)
+        assert response.status_code == 200
+
+
+def blind_hand_body():
+    return {
+        "value": 16,
+        "declarer": "A",
+        "no_tricks": [],
+        "others": {"B": 0},
+    }
+
+
 def test_undo_returns_and_persists_the_restored_game():
     game_id = create_test_game()
     initial = client.get(f"/games/{game_id}").json()
@@ -367,3 +388,82 @@ def test_delete_party_route_deletes_party():
 
     get_response = client.get(f"/parties/{party_id}")
     assert get_response.status_code == 404
+
+
+def test_blind_hand_for_nonexistent_game_returns_404():
+    response = client.post("/games/99999/blind-hands", json=blind_hand_body())
+    assert response.status_code == 404
+
+
+def test_blind_hand_with_three_players_returns_422():
+    game_id = create_test_game()
+    response = client.post(
+        f"/games/{game_id}/blind-hands",
+        json={
+            "value": 16,
+            "declarer": "A",
+            "no_tricks": [],
+            "others": {"B": 0, "C": 0},
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_blind_hand_before_reaching_50_returns_422():
+    game_id = create_test_game(("A", "B"))
+    play_normal_hands(game_id, 1)  # A: 16
+
+    response = client.post(f"/games/{game_id}/blind-hands", json=blind_hand_body())
+
+    assert response.status_code == 422
+
+
+def test_blind_hand_with_small_difference_returns_422():
+    game_id = create_test_game(("A", "B"))
+    for _ in range(4):
+        response = client.post(
+            f"/games/{game_id}/hands",
+            json={
+                "value": 22,
+                "declarer": "A",
+                "no_tricks": [],
+                "others": {"B": 9},
+            },
+        )
+        assert response.status_code == 200
+
+    response = client.post(f"/games/{game_id}/blind-hands", json=blind_hand_body())
+
+    assert response.status_code == 422
+
+
+def test_blind_hand_after_winner_returns_409():
+    game_id = create_test_game(("A", "B"))
+    play_normal_hands(game_id, 7)  # A: 112, partida terminată
+    assert client.get(f"/games/{game_id}").json()["winner"] is not None
+
+    response = client.post(f"/games/{game_id}/blind-hands", json=blind_hand_body())
+
+    assert response.status_code == 409
+
+
+def test_blind_hand_is_recorded_when_allowed():
+    game_id = create_test_game(("A", "B"))
+    play_normal_hands(game_id, 4)  # A: 64, B: 0 -> blind permis
+
+    response = client.post(f"/games/{game_id}/blind-hands", json=blind_hand_body())
+
+    assert response.status_code == 200
+    assert len(response.json()["history"]) == 5
+
+
+def test_blind_hand_survives_reload():
+    game_id = create_test_game(("A", "B"))
+    play_normal_hands(game_id, 4)
+
+    response = client.post(f"/games/{game_id}/blind-hands", json=blind_hand_body())
+    assert response.status_code == 200
+
+    reloaded = client.get(f"/games/{game_id}")
+    assert reloaded.status_code == 200
+    assert reloaded.json() == response.json()
