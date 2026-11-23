@@ -167,7 +167,9 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       .reduce((sum, name) => sum + parseInt(points[name] || "0", 10), 0);
 
     const declarerScore = declarerPoints(value, points, declarer);
-
+    if (declarerPoints === null) {
+      return false;
+    }
     return totalScore > declarerScore;
   }
   function answerYes() {
