@@ -388,10 +388,17 @@ it("sends a hand and shows the new scores", async () => {
   await user.click(screen.getByRole("button", { name: "Înregistrează mâna" }));
 
   // 4. check what was sent and what is shown
-  expect(postHand).toHaveBeenCalledWith(1, "16", "Vlad", [], {
-    Ion: 7,
-    Ana: 5,
-  });
+  expect(postHand).toHaveBeenCalledWith(
+    1,
+    "16",
+    "Vlad",
+    [],
+    {
+      Ion: 7,
+      Ana: 5,
+    },
+    false,
+  );
   expect(await screen.findByText("11")).toBeTruthy();
   expect(await screen.findByText("5")).toBeTruthy();
   expect(await screen.findByText("BT: 1")).toBeTruthy();
