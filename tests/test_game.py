@@ -8,7 +8,7 @@ from belot_score.game import (
     PenaltyRecord,
     Player,
     SkipRecord,
-    BlindHandRecord
+    BlindHandRecord,
 )
 
 
@@ -27,6 +27,7 @@ def fake_blind_score(monkeypatch, points, declarer_bolted=False):
         "belot_score.game.score_blind_hand",  # modulul unde e importat
         lambda value, declarer, others: (points, declarer_bolted),
     )
+
 
 def test_no_tricks_subtracts_ten_from_total():
     players = [Player("A", 20), Player("B", 15), Player("C", 30)]
@@ -250,6 +251,7 @@ def test_penalty_for_nonexistent_player_raises():
     game = Game(players)
     with pytest.raises(ValueError):
         game.penalize("C")
+
 
 def test_blind_requires_two_players():
     game = Game([Player("A", 60), Player("B", 20), Player("C", 10)])

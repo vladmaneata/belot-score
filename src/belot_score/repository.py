@@ -135,6 +135,7 @@ def penalize(session: Session, game_id: int, penalized_player: str) -> None:
         )
     )
 
+
 def add_blind_hand(session: Session, game_id: int, hand: Hand) -> None:
     hand_row = HandRow(
         game_id=game_id,
@@ -165,6 +166,7 @@ def add_blind_hand(session: Session, game_id: int, hand: Hand) -> None:
             )
         )
     session.add_all(hand_points)
+
 
 def add_hand(session: Session, game_id: int, hand: Hand) -> None:
     hand_row = HandRow(

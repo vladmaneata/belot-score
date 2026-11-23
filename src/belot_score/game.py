@@ -16,6 +16,7 @@ class HandRecord:
     totals: dict[str, int]
     kind: Literal["hand"] = "hand"
 
+
 @dataclass
 class BlindHandRecord:
     value: int
@@ -88,7 +89,9 @@ class Game:
     players: list[Player]
     target: int = 101
     winner: Player | None = None
-    history: list[HandRecord | SkipRecord | PenaltyRecord | BlindHandRecord] = field(default_factory=list)
+    history: list[HandRecord | SkipRecord | PenaltyRecord | BlindHandRecord] = field(
+        default_factory=list
+    )
 
     def __post_init__(self) -> None:
         if len(self.players) not in (2, 3, 4):
@@ -127,20 +130,27 @@ class Game:
                 totals={player.name: player.score for player in self.players},
             )
         )
+
     def play_blind_hand(self, hand: Hand) -> None:
         if self.winner is not None:
             raise GameOverError("Cannot play hand after the game has a winner")
         if len(self.players) != 2:
             raise ValueError("Blind-mode e disponibil doar in 2 vs 2")
         if max(p.score for p in self.players) <= 50:
-            raise ValueError("Blind Mode e disponibil numai dupa ce cel putin o ecipa a trecut de 50 puncte")
+            raise ValueError(
+                "Blind Mode e disponibil numai dupa ce cel putin o ecipa a trecut de 50 puncte"
+            )
         if abs(self.players[0].score - self.players[1].score) < 20:
-            raise ValueError("Blind-mode e disponibil doar cand diferenta e mai mare de 20")
+            raise ValueError(
+                "Blind-mode e disponibil doar cand diferenta e mai mare de 20"
+            )
         players_in_hand = {hand.declarer} | set(hand.others.keys())
         players_in_game = {player.name for player in self.players}
         if players_in_hand != players_in_game:
             raise ValueError("Unii jucători din mână nu participă la partidă")
-        points, declarer_bolted = score_blind_hand(hand.value, hand.declarer, hand.others)
+        points, declarer_bolted = score_blind_hand(
+            hand.value, hand.declarer, hand.others
+        )
         bolted = declarer_bolted and hand.declarer not in hand.no_tricks
         if bolted:
             for player in self.players:

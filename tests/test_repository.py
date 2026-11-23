@@ -98,23 +98,20 @@ def test_add_hand__put_declarer_in_no_tricks_0_points(session):
     saved = {row.player: (row.points, row.no_tricks) for row in rows}
     assert saved == {"Ion": (0, True), "Ana": (11, False), "Vlad": (5, False)}
 
+
 def test_add_blind_hand_saves_score_correctly(session):
     game_id = make_game(session, ["Noi", "Voi"])
     from belot_score.game import Hand
 
-    hand = Hand(
-        declarer="Noi", value=56, no_tricks=set(), others={"Voi": 0}
-    )
+    hand = Hand(declarer="Noi", value=56, no_tricks=set(), others={"Voi": 0})
     add_hand(session, game_id, hand)
-    hand = Hand(
-        declarer="Voi", value=18, no_tricks=set(), others={"Noi": 0}
-    )
+    hand = Hand(declarer="Voi", value=18, no_tricks=set(), others={"Noi": 0})
     add_blind_hand(session, game_id, hand)
     rows = session.scalars(
-    select(HandRow).where(
-        HandRow.game_id == game_id,
-        HandRow.declarer == "Voi",
-    )
+        select(HandRow).where(
+            HandRow.game_id == game_id,
+            HandRow.declarer == "Voi",
+        )
     ).all()
     assert len(rows) == 1
     blind_hand_row = rows[0]
@@ -134,37 +131,30 @@ def test_load_game_returns_correct_game(session):
     assert game.players[2].score == 0
     assert game.players[2].bolts == 1
 
+
 def test_load_games_plays_blind_hand(session):
     game_id = make_game(session, ["Noi", "Voi"])
-    hand = Hand(
-        declarer="Noi", value=58, no_tricks=set(), others={"Voi": 4}
-    )
+    hand = Hand(declarer="Noi", value=58, no_tricks=set(), others={"Voi": 4})
     add_hand(session, game_id, hand)
-    hand = Hand(
-        declarer="Voi", value=18, no_tricks=set(), others={"Noi": 4}
-    )
+    hand = Hand(declarer="Voi", value=18, no_tricks=set(), others={"Noi": 4})
     add_blind_hand(session, game_id, hand)
     game = load_game(session, game_id)
     assert len(game.history) == 2
     assert game.players[0].score == 58
     assert game.players[1].score == 30
 
+
 def test_load_games_put_two_bolts(session):
     game_id = make_game(session, ["Noi", "Voi"])
-    hand = Hand(
-        declarer="Noi", value=58, no_tricks=set(), others={"Voi": 4}
-    )
+    hand = Hand(declarer="Noi", value=58, no_tricks=set(), others={"Voi": 4})
     add_hand(session, game_id, hand)
-    hand = Hand(
-        declarer="Voi", value=16, no_tricks=set(), others={"Noi": 9}
-    )
+    hand = Hand(declarer="Voi", value=16, no_tricks=set(), others={"Noi": 9})
     add_blind_hand(session, game_id, hand)
     game = load_game(session, game_id)
     assert len(game.history) == 2
     assert game.players[0].score == 70
     assert game.players[1].score == 4
     assert game.players[1].bolts == 2
-
 
 
 def test_load_game_raises_game_not_found_error(session):

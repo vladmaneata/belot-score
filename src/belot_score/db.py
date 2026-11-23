@@ -50,7 +50,7 @@ class HandRow(Base):
     position: Mapped[int] = mapped_column()
     declarer: Mapped[str | None]
     value: Mapped[int | None]
-    kind: Mapped[Literal["hand", "skip", "penalty","blind_hand"]]
+    kind: Mapped[Literal["hand", "skip", "penalty", "blind_hand"]]
     penalized_player: Mapped[str | None]
 
 

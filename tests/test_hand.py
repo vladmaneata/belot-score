@@ -16,17 +16,14 @@ def test_score_hand_equal():
     assert points == {"A": 6, "B": 4, "C": 6}
     assert declarer_bolted is False
 
+
 def test_declarer_in_blind_hand_gets_double_points():
-    points, declarer_bolted = score_hand(
-        value=18, declarer="Noi", others={"Voi": 4}
-    )
+    points, declarer_bolted = score_hand(value=18, declarer="Noi", others={"Voi": 4})
     assert points == {"Noi": 26, "Voi": 4}
     assert declarer_bolted is False
 
+
 def test_declarer_in_blind_hand_gets_double_points():
-    points, declarer_bolted = score_hand(
-        value=18, declarer="Noi", others={"Voi": 14}
-    )
+    points, declarer_bolted = score_hand(value=18, declarer="Noi", others={"Voi": 14})
     assert points == {"Noi": 0, "Voi": 18}
     assert declarer_bolted is True
-

@@ -13,6 +13,7 @@ def score_hand(
         d[leader] += declarer_points
     return d, declarer_bolted
 
+
 def score_blind_hand(
     value: int, declarer: str, others: dict[str, int]
 ) -> tuple[dict[str, int], bool]:
@@ -22,7 +23,7 @@ def score_blind_hand(
     declarer_bolted = False
     declarer_points = value - sum(d.values())
     if declarer_points >= max(d.values()):
-        d[declarer] = 2*declarer_points + bonus
+        d[declarer] = 2 * declarer_points + bonus
     else:
         declarer_bolted = True
         d[declarer] = 0
