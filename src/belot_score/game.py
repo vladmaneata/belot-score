@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-from belot_score.hand import score_hand, score_blind_hand
+from belot_score.hand import score_blind_hand, score_hand
 
 
 class GameOverError(Exception):

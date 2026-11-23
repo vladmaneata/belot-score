@@ -1,6 +1,7 @@
 import pytest
 
 from belot_score.game import (
+    BlindHandRecord,
     Game,
     GameOverError,
     Hand,
@@ -8,7 +9,6 @@ from belot_score.game import (
     PenaltyRecord,
     Player,
     SkipRecord,
-    BlindHandRecord,
 )
 
 
@@ -17,7 +17,7 @@ def blind_game(score_a: int, score_b: int) -> Game:
 
 
 def blind_hand(**overrides) -> Hand:
-    data = dict(value=162, declarer="A", no_tricks=set(), others={"B": 0})
+    data = {"value": 162, "declarer": "A", "no_tricks": set(), "others": {"B": 0}}
     data.update(overrides)
     return Hand(**data)
 

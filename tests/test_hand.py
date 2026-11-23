@@ -1,4 +1,4 @@
-from belot_score.hand import score_hand, score_blind_hand
+from belot_score.hand import score_hand
 
 
 def test_declarer_without_most_points_gets_bolt():
@@ -23,7 +23,7 @@ def test_declarer_in_blind_hand_gets_double_points():
     assert declarer_bolted is False
 
 
-def test_declarer_in_blind_hand_gets_double_points():
+def test_declarer_in_blind_hand_gets_bolt():
     points, declarer_bolted = score_hand(value=18, declarer="Noi", others={"Voi": 14})
     assert points == {"Noi": 0, "Voi": 18}
     assert declarer_bolted is True

@@ -14,8 +14,8 @@ from belot_score.db import (
 from belot_score.game import Hand
 from belot_score.repository import (
     GameNotFoundError,
-    add_hand,
     add_blind_hand,
+    add_hand,
     create_game,
     create_party,
     delete_game,
