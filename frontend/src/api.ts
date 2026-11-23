@@ -22,8 +22,10 @@ export function postHand(
   declarer: string,
   noTricks: string[],
   others: Record<string, number>,
+  blind = false,
 ) {
-  return fetch(`${API_URL}/games/${gameId}/hands`, {
+  const path = blind ? "blind-hands" : "hands";
+  return fetch(`${API_URL}/games/${gameId}/${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

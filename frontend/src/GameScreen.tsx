@@ -1,10 +1,16 @@
 import { useCallback, useRef, useState } from "react";
-import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
+import {
+  blindHandDeclarerPoints,
+  buildOthers,
+  declarerPoints,
+  findDeclarer,
+} from "./handLogic";
 import { postHand, fetchGame, skipHand, penalize, undoLastHand } from "./api";
 import type { FormEvent } from "react";
 import { drowHand } from "./historyRows";
 import type { Game } from "./types";
 import { useInitialLoad } from "./useInitialLoad";
+import { isBlindHandAllowed } from "./blindHand";
 type GameScreenProps = {
   gameId: number;
   game_number?: number;
@@ -13,6 +19,7 @@ type GameScreenProps = {
 
 function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
   const [error, setError] = useState<string | null>(null);
+  const [blind, setBlind] = useState(false);
   const request = useCallback(() => fetchGame(gameId), [gameId]);
   const clearError = useCallback(() => setError(null), []);
   const {
@@ -111,6 +118,8 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
     if (declarer !== name) return name;
     if (declarerScore === null || Number.isNaN(declarerScore)) return name;
     if (takePoints) return "BT";
+    if (name === declarer && isBolted(declarer)) return "BT";
+
     return declarerScore.toString();
   }
   function toggleNoTrick(name: string) {
@@ -152,6 +161,15 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       setGame(data);
     }
   }
+  function isBolted(declarer: string): boolean {
+    const totalScore = names
+      .filter((name) => name !== declarer)
+      .reduce((sum, name) => sum + parseInt(points[name] || "0", 10), 0);
+
+    const declarerScore = declarerPoints(value, points, declarer);
+
+    return totalScore > declarerScore;
+  }
   function answerYes() {
     if (askingPlayer) {
       sendHand(askingPlayer, noTricks);
@@ -187,6 +205,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       declarer,
       noTricksList,
       others,
+      blind && blindAllowed,
     );
     const data = await response.json();
     if (!response.ok) {
@@ -198,6 +217,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
       setNoTricks([]);
       setPoints({});
       setTakePoints(false);
+      setBlind(false);
     }
   }
   async function submitHand(declarer: string | null) {
@@ -218,12 +238,16 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
     }
   }
   const names = game.players.map((player) => player.name);
+  const blindAllowed = isBlindHandAllowed(game);
   const emptyCount = names.filter((n) => !points[n]).length;
   const declarer = findDeclarer(names, points);
   const dealer = names[game.history.length % names.length];
-  const declarerScore = declarer
-    ? declarerPoints(value, points, declarer)
-    : null;
+  let declarerScore = declarer ? declarerPoints(value, points, declarer) : null;
+  if (blind) {
+    declarerScore = declarer
+      ? blindHandDeclarerPoints(value, points, declarer)
+      : null;
+  }
   return (
     <main className="app-shell game-screen">
       <header className="game-heading">
@@ -397,6 +421,7 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
                       aria-label="Valoarea mâinii"
                       autoFocus
                       type="number"
+                      inputMode="numeric"
                       value={value}
                       onChange={(e) => setValue(e.target.value)}
                     />
@@ -419,6 +444,16 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
             >
               Înregistrează mâna
             </button>
+            {blindAllowed && (
+              <label className="blind-toggle">
+                <input
+                  type="checkbox"
+                  checked={blind}
+                  onChange={(e) => setBlind(e.target.checked)}
+                />
+                Blind
+              </label>
+            )}
             <button
               className="button button-secondary skip-button"
               type="button"

@@ -34,6 +34,14 @@ export type HandRecord = {
   kind: "hand";
 };
 
+export type BlindHandRecord = {
+  value: number;
+  declarer: string;
+  declarer_bolted: boolean;
+  totals: Record<string, number>;
+  kind: "blind_hand";
+};
+
 export type SkipRecord = {
   totals: Record<string, number>;
   kind: "skip";
@@ -45,4 +53,5 @@ export type PenaltyRecord = {
   kind: "penalty";
 };
 
-export type HistoryRow = HandRecord | SkipRecord | PenaltyRecord;
+export type HistoryRow =
+  HandRecord | SkipRecord | PenaltyRecord | BlindHandRecord;

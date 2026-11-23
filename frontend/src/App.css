@@ -668,7 +668,25 @@
   background: var(--danger-soft);
   color: var(--danger);
 }
+.blind-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
 
+.blind-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
 .no-tricks-button:hover {
   border-color: var(--danger);
 }

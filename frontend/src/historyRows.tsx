@@ -5,7 +5,7 @@ export function drowHand(
   names: string[],
   isCycleEnd = false,
 ) {
-  if (row.kind === "hand") {
+  if (row.kind === "hand" || row.kind === "blind_hand") {
     return (
       <tr key={index} className={isCycleEnd ? "cycle-end" : undefined}>
         {names.map((name) => (

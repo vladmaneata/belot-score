@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildOthers, declarerPoints, findDeclarer } from "./handLogic";
+import {
+  buildOthers,
+  declarerPoints,
+  blindHandDeclarerPoints,
+  findDeclarer,
+} from "./handLogic";
 
 describe("findDeclarer", () => {
   it("returns the only player with an empty field", () => {
@@ -43,6 +48,10 @@ describe("declarerPoints", () => {
   it("calculates the declarer's points correctly", () => {
     const result = declarerPoints("10", { A: "3", B: "2", C: "" }, "C");
     expect(result).toBe(5);
+  });
+  it("calculates the blind hand declarer's points correctly", () => {
+    const result = blindHandDeclarerPoints("18", { Noi: "", Voi: "4" }, "Noi");
+    expect(result).toBe(26);
   });
 
   it("returns null if value is empty", () => {
