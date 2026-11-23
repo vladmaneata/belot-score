@@ -8,8 +8,25 @@ from belot_score.game import (
     PenaltyRecord,
     Player,
     SkipRecord,
+    BlindHandRecord
 )
 
+
+def blind_game(score_a: int, score_b: int) -> Game:
+    return Game([Player("A", score_a), Player("B", score_b)])
+
+
+def blind_hand(**overrides) -> Hand:
+    data = dict(value=162, declarer="A", no_tricks=set(), others={"B": 0})
+    data.update(overrides)
+    return Hand(**data)
+
+
+def fake_blind_score(monkeypatch, points, declarer_bolted=False):
+    monkeypatch.setattr(
+        "belot_score.game.score_blind_hand",  # modulul unde e importat
+        lambda value, declarer, others: (points, declarer_bolted),
+    )
 
 def test_no_tricks_subtracts_ten_from_total():
     players = [Player("A", 20), Player("B", 15), Player("C", 30)]
@@ -233,3 +250,93 @@ def test_penalty_for_nonexistent_player_raises():
     game = Game(players)
     with pytest.raises(ValueError):
         game.penalize("C")
+
+def test_blind_requires_two_players():
+    game = Game([Player("A", 60), Player("B", 20), Player("C", 10)])
+    hand = Hand(value=16, declarer="A", no_tricks=set(), others={"B": 0, "C": 0})
+    with pytest.raises(ValueError):
+        game.play_blind_hand(hand)
+
+
+def test_blind_requires_a_team_over_50():
+    game = blind_game(40, 10)
+    with pytest.raises(ValueError):
+        game.play_blind_hand(blind_hand())
+
+
+def test_blind_rejected_when_difference_below_20():
+    game = blind_game(70, 55)
+    with pytest.raises(ValueError):
+        game.play_blind_hand(blind_hand())
+
+
+def test_blind_allowed_when_difference_is_exactly_20(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 10, "B": 10})
+    game = blind_game(70, 50)
+    game.play_blind_hand(blind_hand())
+    assert len(game.history) == 1
+
+
+def test_blind_after_game_over_raises():
+    game = blind_game(120, 20)
+    game.winner = game.players[0]
+    with pytest.raises(GameOverError):
+        game.play_blind_hand(blind_hand())
+
+
+def test_blind_rejects_players_not_in_game():
+    game = blind_game(60, 20)
+    with pytest.raises(ValueError):
+        game.play_blind_hand(blind_hand(declarer="C"))
+
+
+def test_blind_adds_points_to_totals(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 30, "B": 20})
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand())
+    result = {player.name: player.score for player in game.players}
+    assert result == {"A": 90, "B": 40}
+
+
+def test_blind_history_records_hand(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 30, "B": 20})
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand(value=50))
+    assert len(game.history) == 1
+    assert game.history[0] == BlindHandRecord(
+        value=50, declarer="A", declarer_bolted=False, totals={"A": 90, "B": 40}
+    )
+
+
+def test_blind_declarer_bolted_adds_two_bolts(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 0, "B": 16}, declarer_bolted=True)
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand())
+    result = {player.name: player.bolts for player in game.players}
+    assert result == {"A": 2, "B": 0}
+    assert game.history[0].declarer_bolted is True
+
+
+def test_blind_no_tricks_instead_of_bolted(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 0, "B": 16}, declarer_bolted=True)
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand(no_tricks={"A"}))
+    assert game.players[0].bolts == 0
+    assert game.players[0].score == 50
+    assert game.history[0].declarer_bolted is False
+
+
+def test_blind_no_tricks_subtracts_ten_instead_of_points(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 30, "B": 20})
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand(no_tricks={"B"}))
+    result = {player.name: player.score for player in game.players}
+    assert result == {"A": 90, "B": 10}
+
+
+def test_blind_winner_is_set_when_target_reached(monkeypatch):
+    fake_blind_score(monkeypatch, {"A": 50, "B": 0})
+    game = blind_game(60, 20)
+    game.play_blind_hand(blind_hand())
+    assert game.winner is not None
+    assert game.winner.name == "A"

@@ -135,6 +135,36 @@ def penalize(session: Session, game_id: int, penalized_player: str) -> None:
         )
     )
 
+def add_blind_hand(session: Session, game_id: int, hand: Hand) -> None:
+    hand_row = HandRow(
+        game_id=game_id,
+        declarer=hand.declarer,
+        value=hand.value,
+        position=_next_position(session, game_id),
+        kind="blind_hand",
+    )
+    session.add(hand_row)
+    session.flush()
+    hand_points = []
+    if hand.declarer in hand.no_tricks:
+        hand_points.append(
+            HandPointRow(
+                hand_id=hand_row.id,
+                player=hand.declarer,
+                points=0,
+                no_tricks=True,
+            )
+        )
+    for player, points in hand.others.items():
+        hand_points.append(
+            HandPointRow(
+                hand_id=hand_row.id,
+                player=player,
+                points=points,
+                no_tricks=player in hand.no_tricks,
+            )
+        )
+    session.add_all(hand_points)
 
 def add_hand(session: Session, game_id: int, hand: Hand) -> None:
     hand_row = HandRow(
@@ -195,7 +225,7 @@ def load_game(session: Session, game_id: int) -> Game:
             if row.value is None:
                 raise ValueError("Valoarea mâinii nu poate lipsi")
             if row.declarer is None:
-                raise ValueError("Jucătorul care a făcut joaca nu poate lipsi")
+                raise ValueError("Jucătorul care a jucat nu poate lipsi")
             hand = Hand(
                 value=row.value,
                 declarer=row.declarer,
@@ -203,6 +233,18 @@ def load_game(session: Session, game_id: int) -> Game:
                 others=others,
             )
             game.play_hand(hand)
+        elif row.kind == "blind_hand":
+            if row.value is None:
+                raise ValueError("Valoarea mâinii nu poate lipsi")
+            if row.declarer is None:
+                raise ValueError("Jucătorul care a jucat nu poate lipsi")
+            hand = Hand(
+                value=row.value,
+                declarer=row.declarer,
+                no_tricks=no_tricks,
+                others=others,
+            )
+            game.play_blind_hand(hand)
         elif row.kind == "skip":
             game.skip_hand()
         elif row.kind == "penalty":

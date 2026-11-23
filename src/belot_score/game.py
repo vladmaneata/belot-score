@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Literal
 
-from belot_score.hand import score_hand
+from belot_score.hand import score_hand, score_blind_hand
 
 
 class GameOverError(Exception):
@@ -15,6 +15,14 @@ class HandRecord:
     declarer_bolted: bool
     totals: dict[str, int]
     kind: Literal["hand"] = "hand"
+
+@dataclass
+class BlindHandRecord:
+    value: int
+    declarer: str
+    declarer_bolted: bool
+    totals: dict[str, int]
+    kind: Literal["blind_hand"] = "blind_hand"
 
 
 @dataclass
@@ -80,7 +88,7 @@ class Game:
     players: list[Player]
     target: int = 101
     winner: Player | None = None
-    history: list[HandRecord | SkipRecord | PenaltyRecord] = field(default_factory=list)
+    history: list[HandRecord | SkipRecord | PenaltyRecord | BlindHandRecord] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if len(self.players) not in (2, 3, 4):
@@ -113,6 +121,40 @@ class Game:
         self._maybe_set_winner()
         self.history.append(
             HandRecord(
+                value=hand.value,
+                declarer=hand.declarer,
+                declarer_bolted=bolted,
+                totals={player.name: player.score for player in self.players},
+            )
+        )
+    def play_blind_hand(self, hand: Hand) -> None:
+        if self.winner is not None:
+            raise GameOverError("Cannot play hand after the game has a winner")
+        if len(self.players) != 2:
+            raise ValueError("Blind-mode e disponibil doar in 2 vs 2")
+        if max(p.score for p in self.players) <= 50:
+            raise ValueError("Blind Mode e disponibil numai dupa ce cel putin o ecipa a trecut de 50 puncte")
+        if abs(self.players[0].score - self.players[1].score) < 20:
+            raise ValueError("Blind-mode e disponibil doar cand diferenta e mai mare de 20")
+        players_in_hand = {hand.declarer} | set(hand.others.keys())
+        players_in_game = {player.name for player in self.players}
+        if players_in_hand != players_in_game:
+            raise ValueError("Unii jucători din mână nu participă la partidă")
+        points, declarer_bolted = score_blind_hand(hand.value, hand.declarer, hand.others)
+        bolted = declarer_bolted and hand.declarer not in hand.no_tricks
+        if bolted:
+            for player in self.players:
+                if player.name == hand.declarer:
+                    player.add_bolt()
+                    player.add_bolt()
+        for player in self.players:
+            if player.name in hand.no_tricks:
+                player.score -= 10
+            elif player.name in points:
+                player.score += points[player.name]
+        self._maybe_set_winner()
+        self.history.append(
+            BlindHandRecord(
                 value=hand.value,
                 declarer=hand.declarer,
                 declarer_bolted=bolted,
