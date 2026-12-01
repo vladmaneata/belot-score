@@ -162,17 +162,17 @@ function GameScreen({ gameId, onNewGame, game_number }: GameScreenProps) {
     }
   }
   function isBolted(declarer: string): boolean {
-    const totalScore = names
+    const otherPoints = names
       .filter((name) => name !== declarer)
-      .reduce((sum, name) => sum + parseInt(points[name] || "0", 10), 0);
+      .map((name) => parseInt(points[name] || "0", 10));
 
     const declarerScore = declarerPoints(value, points, declarer);
 
     if (declarerScore === null || Number.isNaN(declarerScore)) {
       return false;
     }
-
-    return totalScore > declarerScore;
+    const maxPoints = Math.max(...otherPoints);
+    return maxPoints > declarerScore;
   }
   function answerYes() {
     if (askingPlayer) {
